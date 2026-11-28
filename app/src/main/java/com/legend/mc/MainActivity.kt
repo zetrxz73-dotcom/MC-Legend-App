@@ -875,6 +875,21 @@ private fun MoreDetailScreen(
         return
     }
 
+    if (section == "librarian") {
+        LibrarianTradeScreen(onBack = onBack)
+        return
+    }
+
+    if (section == "smith") {
+        SmithTradeScreen(onBack = onBack)
+        return
+    }
+
+    if (section == "cartographer") {
+        CartographerTradeScreen(onBack = onBack)
+        return
+    }
+
     val title = when (section) {
         "farmer" -> "القروي المزارع"
         "librarian" -> "القروي أمين المكتبة"
