@@ -870,6 +870,11 @@ private fun MoreDetailScreen(
         return
     }
 
+    if (section == "farmer") {
+        FarmerTradeScreen(onBack = onBack)
+        return
+    }
+
     val title = when (section) {
         "farmer" -> "القروي المزارع"
         "librarian" -> "القروي أمين المكتبة"

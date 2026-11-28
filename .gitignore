@@ -5,3 +5,4 @@
 # Local backup files
 *.backup
 *.before-skins
+app/release-key.jks
