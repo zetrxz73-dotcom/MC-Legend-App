@@ -870,6 +870,11 @@ private fun MoreDetailScreen(
         return
     }
 
+    if (section == "resources") {
+        ResourcesScreen(onBack = onBack)
+        return
+    }
+
     if (section == "farmer") {
         FarmerTradeScreen(onBack = onBack)
         return
