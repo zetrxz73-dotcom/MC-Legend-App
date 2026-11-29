@@ -580,6 +580,7 @@ private fun AssistantScreen() {
     }
 }
 
+
 @Composable
 private fun WorldScreen() {
     val challenges = listOf(
@@ -589,12 +590,107 @@ private fun WorldScreen() {
         "تحدي الكهوف: استكشف الكهوف دون مغادرة العالم.",
         "تحدي البناء: ابنِ قلعة ضخمة خلال يوم واحد."
     )
-    val worldIdeas = listOf(
+
+    val worlds = listOf(
         Triple("🏝️", "عالم الجزر", "جزر صغيرة وتحديات للبقاء."),
         Triple("🏰", "عالم الممالك", "قرى وقلاع وممالك متنافسة."),
         Triple("🌲", "عالم الغابات", "مغامرات وسط الغابات والكهوف.")
     )
+
     var chosenChallenge by rememberSaveable { mutableStateOf(challenges.first()) }
+    var selectedDetail by rememberSaveable { mutableStateOf("") }
+
+    if (selectedDetail.isNotEmpty()) {
+        val title = when (selectedDetail) {
+            "islands" -> "عالم الجزر"
+            "kingdoms" -> "عالم الممالك"
+            "forest" -> "عالم الغابات"
+            "challenge_1" -> "التحدي الأول: البقاء"
+            "challenge_2" -> "التحدي الثاني: السماء"
+            "challenge_3" -> "التحدي الثالث: القروي"
+            "challenge_4" -> "التحدي الرابع: الكهوف"
+            "challenge_5" -> "التحدي الخامس: البناء"
+            else -> "تفاصيل التحدي"
+        }
+
+        val description = when (selectedDetail) {
+            "islands" -> "ابدأ في جزر صغيرة تحيط بها المياه. اجمع الموارد ووسّع جزيرتك وابنِ عالمك الخاص."
+            "kingdoms" -> "أنشئ مملكتك الخاصة، وابنِ القلاع والقرى والمزارع، واحمِ سكان مملكتك."
+            "forest" -> "استكشف الغابات والكهوف، واجمع الأخشاب والموارد، وابنِ منزلًا وسط الطبيعة."
+            "challenge_1" -> "ابدأ دون أدوات أو موارد جاهزة، وحاول البقاء على قيد الحياة لمدة سبعة أيام داخل اللعبة."
+            "challenge_2" -> "ابدأ على جزيرة عائمة، وابنِ منزلك فوق السماء باستخدام الموارد المتاحة."
+            "challenge_3" -> "اعثر على قرية أو أنشئ واحدة، واجمع القرويين واحمهم من الزومبي والوحوش."
+            "challenge_4" -> "استكشف الكهوف وابحث عن المعادن والكنوز، وحاول إكمال مغامرتك دون مغادرة الكهوف."
+            "challenge_5" -> "اختبر مهارات البناء بإنشاء قلعة كبيرة ومميزة خلال يوم واحد داخل اللعبة."
+            else -> ""
+        }
+
+        val tips = when (selectedDetail) {
+            "islands" -> listOf("اجمع الخشب والموارد الأساسية.", "وفّر الطعام وأنشئ مأوى آمنًا.", "استخدم الجسور للتنقل بين الجزر.", "وسّع جزيرتك وابنِ مزرعة.")
+            "kingdoms" -> listOf("اختر موقعًا مناسبًا للعاصمة.", "أنشئ أسوارًا وأبراجًا للحماية.", "ابنِ منازل ومزارع للقرويين.", "أنشئ طرقًا تربط القرى والقلاع.")
+            "forest" -> listOf("اجمع الخشب والطعام.", "ابنِ مأوى آمنًا بين الأشجار.", "استكشف الكهوف واحمل المشاعل.", "أنشئ مزرعة لتوفير الطعام.")
+            "challenge_1" -> listOf("لا تستخدم أدوات جاهزة.", "اجمع الخشب وصنع أدواتك بنفسك.", "وفّر الطعام وابنِ مأوى.", "أكمل سبعة أيام من البقاء.")
+            "challenge_2" -> listOf("ابدأ على جزيرة عائمة.", "لا تعتمد على الأرض الرئيسية.", "استغل كل مورد متاح.", "ابنِ منزلًا آمنًا ووسّع الجزيرة.")
+            "challenge_3" -> listOf("اجمع القرويين في مكان آمن.", "أنشئ إضاءة وأسوارًا حول القرية.", "وفّر الطعام والمنازل.", "احمِ القرية من الوحوش.")
+            "challenge_4" -> listOf("احمل المشاعل والطعام وأدوات التعدين.", "استكشف الممرات بحذر.", "اجمع المعادن والكنوز.", "حاول عدم الخروج إلى سطح العالم.")
+            "challenge_5" -> listOf("اختر موقعًا مناسبًا للقلعة.", "اجمع الحجر والخشب.", "صمّم الأبراج والأسوار والبوابة.", "أكمل البناء خلال يوم واحد داخل اللعبة.")
+            else -> emptyList()
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp)
+        ) {
+            OutlinedButton(
+                onClick = { selectedDetail = "" },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("العودة إلى العوالم والتحديات")
+            }
+
+            Header(title)
+            SectionTitle("نبذة عن العالم أو التحدي")
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = CardColor),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Text(
+                    description,
+                    color = WhiteText,
+                    fontSize = 15.sp,
+                    lineHeight = 24.sp,
+                    modifier = Modifier.padding(18.dp)
+                )
+            }
+
+            SectionTitle("طريقة اللعب والتعليمات")
+
+            tips.forEachIndexed { index, tip ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardColor),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        "${index + 1}. $tip",
+                        color = WhiteText,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+        }
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -603,12 +699,14 @@ private fun WorldScreen() {
             .padding(18.dp)
     ) {
         Header("العوالم والتحديات")
+
         Text(
             "تحديك المقترح",
             color = Gold,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
         )
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = CardColor),
@@ -619,8 +717,9 @@ private fun WorldScreen() {
                 Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = {
-                        val alternatives = challenges.filterNot { it == chosenChallenge }
-                        chosenChallenge = alternatives.random()
+                        chosenChallenge = challenges.filterNot {
+                            it == chosenChallenge
+                        }.random()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                 ) {
@@ -628,16 +727,28 @@ private fun WorldScreen() {
                 }
             }
         }
+
         SectionTitle("أفكار جاهزة للعوالم")
-        worldIdeas.forEach { idea ->
-            FeatureCard(idea.first, idea.second, idea.third) { }
+
+        worlds.forEachIndexed { index, world ->
+            FeatureCard(world.first, world.second, world.third) {
+                selectedDetail = when (index) {
+                    0 -> "islands"
+                    1 -> "kingdoms"
+                    else -> "forest"
+                }
+            }
         }
+
         SectionTitle("تحديات إضافية")
+
         challenges.forEachIndexed { index, challenge ->
             FeatureCard("🌍", "التحدي ${index + 1}", challenge) {
                 chosenChallenge = challenge
+                selectedDetail = "challenge_${index + 1}"
             }
         }
+
         Spacer(Modifier.height(16.dp))
         Text(
             "هذه اقتراحات وأفكار تساعدك على إنشاء عالمك داخل Minecraft؛ التطبيق لا ينشئ العالم داخل اللعبة تلقائيًا.",

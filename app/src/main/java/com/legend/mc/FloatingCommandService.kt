@@ -35,16 +35,7 @@ class FloatingCommandService : Service() {
     private var panel: View? = null
     private lateinit var bubbleParams: WindowManager.LayoutParams
 
-    private val commands = listOf(
-        Pair("الانتقال إلى لاعب", "/tp @s Player"),
-        Pair("تغيير الوقت إلى النهار", "/time set day"),
-        Pair("تغيير الوقت إلى الليل", "/time set night"),
-        Pair("إزالة المطر", "/weather clear"),
-        Pair("الحصول على ألماس", "/give @s diamond 64"),
-        Pair("تفعيل الطيران", "/ability @s mayfly true"),
-        Pair("استدعاء قروي", "/summon villager"),
-        Pair("الوضع الإبداعي", "/gamemode creative")
-    )
+    private val commands = FloatingCommands.all
 
     override fun onCreate() {
         super.onCreate()

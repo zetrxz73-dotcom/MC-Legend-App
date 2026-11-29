@@ -1,5 +1,13 @@
 package com.legend.mc
 
+import android.graphics.Bitmap
+import android.content.ContentValues
+import android.os.Build
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +29,8 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun SkinEditorScreen() {
+
+    val context = LocalContext.current
 
     val pixels = remember {
         mutableStateListOf<Color>().apply {
@@ -113,6 +123,58 @@ internal fun SkinEditorScreen() {
         saveUndo()
         for (i in pixels.indices) {
             pixels[i] = Color.Transparent
+        }
+    }
+
+    fun savePng() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(context, "حفظ الصور يتطلب Android 10 أو أحدث", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "MCLegend_Skin_${System.currentTimeMillis()}.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MCLegend")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+
+        val resolver = context.contentResolver
+        val imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+
+        if (imageUri == null) {
+            Toast.makeText(context, "تعذر إنشاء ملف الصورة", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val bitmap = Bitmap.createBitmap(
+            pixels.map { it.toArgb() }.toIntArray(),
+            64,
+            64,
+            Bitmap.Config.ARGB_8888
+        )
+
+        try {
+            val output = resolver.openOutputStream(imageUri)
+                ?: error("تعذر فتح ملف الصورة")
+
+            output.use {
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) {
+                    error("تعذر حفظ الصورة")
+                }
+            }
+
+            val completed = ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }
+            resolver.update(imageUri, completed, null, null)
+
+            Toast.makeText(context, "تم حفظ السكن في Pictures/MCLegend", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            resolver.delete(imageUri, null, null)
+            Toast.makeText(context, "فشل حفظ السكن: ${e.message}", Toast.LENGTH_LONG).show()
+        } finally {
+            bitmap.recycle()
         }
     }
 
@@ -304,6 +366,13 @@ internal fun SkinEditorScreen() {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("مسح اللوحة بالكامل")
+        }
+
+        Button(
+            onClick = { savePng() },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("💾 حفظ السكن PNG")
         }
 
         Text(
