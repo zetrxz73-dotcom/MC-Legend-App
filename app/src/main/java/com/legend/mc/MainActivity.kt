@@ -69,72 +69,7 @@ private val Gold = Color(0xFFFFC857)
 private val WhiteText = Color(0xFFF2F5F2)
 private val GrayText = Color(0xFF9EAAA2)
 
-private data class MCCommand(
-    val name: String,
-    val command: String,
-    val category: String,
-    val description: String,
-    val keywords: List<String> = emptyList()
-)
-
-private val commandLibrary = listOf(
-    MCCommand(
-        name = "الانتقال إلى لاعب",
-        command = "/tp @s Player",
-        category = "الانتقال",
-        description = "ينقلك إلى اللاعب الذي تستبدل Player باسمه.",
-        keywords = listOf("انتقال", "لاعب", "teleport", "tp")
-    ),
-    MCCommand(
-        name = "تغيير الوقت إلى النهار",
-        command = "/time set day",
-        category = "الوقت",
-        description = "يجعل الوقت نهارًا.",
-        keywords = listOf("نهار", "صباح", "day", "time")
-    ),
-    MCCommand(
-        name = "تغيير الوقت إلى الليل",
-        command = "/time set night",
-        category = "الوقت",
-        description = "يجعل الوقت ليلًا.",
-        keywords = listOf("ليل", "مساء", "night", "time")
-    ),
-    MCCommand(
-        name = "إزالة المطر",
-        command = "/weather clear",
-        category = "الطقس",
-        description = "يجعل الطقس صافيًا ويوقف المطر.",
-        keywords = listOf("طقس", "مطر", "صافي", "weather", "clear")
-    ),
-    MCCommand(
-        name = "الحصول على ألماس",
-        command = "/give @s diamond 64",
-        category = "الأدوات",
-        description = "يعطيك 64 قطعة ألماس. قد تحتاج إلى تفعيل الغش في العالم.",
-        keywords = listOf("ألماس", "الماس", "دايموند", "diamond", "give")
-    ),
-    MCCommand(
-        name = "تفعيل الطيران",
-        command = "/ability @s mayfly true",
-        category = "القدرات",
-        description = "يسمح بالطيران في الإصدارات التي تدعم هذا الأمر.",
-        keywords = listOf("طيران", "اطير", "fly", "mayfly", "ability")
-    ),
-    MCCommand(
-        name = "استدعاء قروي",
-        command = "/summon villager",
-        category = "القرويون",
-        description = "يستدعي قرويًا في موقعك.",
-        keywords = listOf("قروي", "قرويين", "villager", "summon")
-    ),
-    MCCommand(
-        name = "تغيير وضع اللعب إلى الإبداعي",
-        command = "/gamemode creative",
-        category = "القدرات",
-        description = "يغيّر وضع اللعب إلى الإبداعي.",
-        keywords = listOf("إبداعي", "كرييتف", "creative", "gamemode")
-    )
-)
+private val commandLibrary = CommandLibrary.all
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -396,9 +331,7 @@ private fun CommandsScreen() {
     var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
     val clipboard = LocalClipboardManager.current
 
-    val categories = listOf(
-        "الكل", "الانتقال", "الوقت", "الطقس", "الأدوات", "القدرات", "القرويون"
-    )
+    val categories = listOf("الكل") + CommandLibrary.categories
     val filteredCommands = commandLibrary.filter { command ->
         val matchesCategory = selectedCategory == "الكل" ||
             command.category == selectedCategory
@@ -528,19 +461,7 @@ private fun AssistantScreen() {
                 Button(
                     onClick = {
                         val query = question.trim()
-                        val found = if (query.isBlank()) {
-                            emptyList()
-                        } else {
-                            commandLibrary.filter { command ->
-                                command.name.contains(query, ignoreCase = true) ||
-                                    command.description.contains(query, ignoreCase = true) ||
-                                    command.command.contains(query, ignoreCase = true) ||
-                                    command.keywords.any { keyword ->
-                                        query.contains(keyword, ignoreCase = true) ||
-                                            keyword.contains(query, ignoreCase = true)
-                                    }
-                            }
-                        }
+                        val found = CommandLibrary.search(query, limit = 3)
                         answer = when {
                             query.isBlank() -> "اكتب سؤالك أولًا، مثل: كيف أغيّر الوقت؟"
                             found.isNotEmpty() -> found.joinToString("\n\n") {
