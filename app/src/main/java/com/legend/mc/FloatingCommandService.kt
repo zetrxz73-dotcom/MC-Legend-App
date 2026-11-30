@@ -75,10 +75,7 @@ class FloatingCommandService : Service() {
         bubbleParams = WindowManager.LayoutParams(
             dp(58),
             dp(58),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else
-                WindowManager.LayoutParams.TYPE_PHONE,
+            overlayWindowType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
@@ -125,7 +122,10 @@ class FloatingCommandService : Service() {
                 }
 
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) togglePanel()
+                    if (!moved) {
+                        ButtonSound.play(this@FloatingCommandService)
+                        togglePanel()
+                    }
                     true
                 }
 
@@ -171,7 +171,10 @@ class FloatingCommandService : Service() {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(4), dp(4), dp(4))
-            setOnClickListener { closePanel() }
+            setOnClickListener {
+                ButtonSound.play(this@FloatingCommandService)
+                closePanel()
+            }
         }
 
         header.addView(title, LinearLayout.LayoutParams(0, dp(42), 1f))
@@ -238,6 +241,7 @@ class FloatingCommandService : Service() {
                     text = "نسخ"
                     textSize = 11f
                     setOnClickListener {
+                        ButtonSound.play(this@FloatingCommandService)
                         val clipboard =
                             getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(
@@ -288,7 +292,7 @@ class FloatingCommandService : Service() {
         val params = WindowManager.LayoutParams(
             dp(320),
             WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            overlayWindowType(),
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
@@ -307,6 +311,15 @@ class FloatingCommandService : Service() {
         panel?.let {
             windowManager.removeView(it)
             panel = null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun overlayWindowType(): Int {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            WindowManager.LayoutParams.TYPE_PHONE
         }
     }
 

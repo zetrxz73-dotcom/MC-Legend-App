@@ -76,7 +76,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
             .padding(16.dp)
     ) {
         OutlinedButton(
-            onClick = onBack,
+            onClick = rememberSoundClick(onBack),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("العودة إلى المزيد")
@@ -152,9 +152,9 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
             val selected = selectedLevel == index
 
             Button(
-                onClick = {
+                onClick = rememberSoundClick({
                     selectedLevel = index
-                },
+                }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
@@ -322,7 +322,7 @@ private fun VillagerGuideScreen(
             .padding(16.dp)
     ) {
         OutlinedButton(
-            onClick = onBack,
+            onClick = rememberSoundClick(onBack),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("العودة إلى المزيد")
@@ -362,7 +362,7 @@ private fun VillagerGuideScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text("محطة العمل: $workstation", color = white)
-                Text("الإصدار: Minecraft Bedrock", color = white)
+                Text("مرجع البيانات: Minecraft Bedrock 1.26.70.26", color = white)
                 Text("عدد المستويات: 5", color = white)
             }
         }
@@ -380,7 +380,7 @@ private fun VillagerGuideScreen(
 
         levels.forEachIndexed { index, level ->
             Button(
-                onClick = { selectedLevel = index },
+                onClick = rememberSoundClick({ selectedLevel = index }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
@@ -484,23 +484,23 @@ fun LibrarianTradeScreen(onBack: () -> Unit) {
         onBack = onBack,
         levels = listOf(
             VillagerLevelTrades("مبتدئ", listOf(
-                "يشتري الورق مقابل الزمرد.",
-                "يبيع رف كتب أو كتابًا مسحورًا مقابل كتاب وزمردات."
+                "يشتري 24 ورقة مقابل زمرد واحد.",
+                "يبيع رف كتب مقابل 9 زمردات، أو كتابًا مسحورًا عشوائيًا مقابل زمرد وكتاب."
             )),
             VillagerLevelTrades("متدرب", listOf(
-                "يشتري الكتب مقابل الزمرد.",
-                "يبيع فانوسًا أو كتابًا مسحورًا مقابل كتاب وزمردات."
+                "يشتري 4 كتب مقابل زمرد واحد.",
+                "يبيع فانوسًا مقابل زمرد واحد، أو كتابًا مسحورًا عشوائيًا مقابل زمرد وكتاب."
             )),
             VillagerLevelTrades("رحّالة", listOf(
-                "يشتري أكياس الحبر مقابل الزمرد.",
-                "يبيع الزجاج أو كتابًا مسحورًا مقابل كتاب وزمردات."
+                "يشتري 5 أصباغ مقابل زمرد واحد.",
+                "يبيع 4 قطع زجاج مقابل زمرد واحد، أو كتابًا مسحورًا عشوائيًا مقابل زمرد وكتاب."
             )),
             VillagerLevelTrades("خبير", listOf(
-                "يشتري الكتب وأقلام الحبر مقابل الزمرد.",
-                "يبيع بوصلة أو ساعة أو كتابًا مسحورًا مقابل كتاب وزمردات."
+                "يشتري كتابًا وريشة (Book and Quill) مقابل زمرد واحد.",
+                "يبيع بوصلة مقابل 4 زمردات، أو ساعة مقابل 5 زمردات، أو كتابًا مسحورًا عشوائيًا مقابل زمرد وكتاب."
             )),
             VillagerLevelTrades("أستاذ", listOf(
-                "يبيع شمعة حمراء أو شمعة صفراء مقابل الزمرد."
+                "يبيع شمعة حمراء أو شمعة صفراء مقابل 3 زمردات."
             ))
         )
     )
@@ -512,44 +512,44 @@ fun SmithTradeScreen(onBack: () -> Unit) {
 
     val toolsmithLevels = listOf(
         VillagerLevelTrades("مبتدئ", listOf(
-            "يشتري الفحم مقابل الزمرد.",
-            "يبيع أدوات حجرية: المعول والفأس والمجرفة والمعزقة."
+            "يشتري 15 فحمًا مقابل زمرد واحد.",
+            "يبيع فأسًا حجرية أو مجرفة حجرية أو معولًا حجريًا أو معزقة حجرية مقابل زمرد واحد لكل أداة."
         )),
         VillagerLevelTrades("متدرب", listOf(
-            "يشتري سبائك الحديد مقابل الزمرد.",
-            "يبيع جرسًا."
+            "يشتري 4 سبائك حديد مقابل زمرد واحد.",
+            "يبيع جرسًا مقابل 36 زمردًا."
         )),
         VillagerLevelTrades("رحّالة", listOf(
-            "يشتري الصوان مقابل الزمرد.",
-            "قد يبيع معولًا أو فأسًا أو مجرفة حديدية مسحورة، أو معزقة ماسية."
+            "يشتري 30 صوانًا مقابل زمرد واحد.",
+            "يبيع فأسًا حديدية مسحورة مقابل زمرد واحد، أو مجرفة حديدية مسحورة مقابل زمردين، أو معولًا حديديًا مسحورًا مقابل 3 زمردات، أو معزقة ماسية مقابل 4 زمردات."
         )),
         VillagerLevelTrades("خبير", listOf(
-            "يشتري الألماس مقابل الزمرد.",
-            "يبيع فأسًا ماسية أو مجرفة ماسية مسحورة."
+            "يشتري ألماسة واحدة مقابل زمرد واحد.",
+            "يبيع فأسًا ماسية مسحورة مقابل 12 زمردًا، أو مجرفة ماسية مقابل 5 زمردات."
         )),
         VillagerLevelTrades("أستاذ", listOf(
-            "يبيع معولًا ماسيًا مسحورًا."
+            "يبيع معولًا ماسيًا مسحورًا مقابل 13 زمردًا."
         ))
     )
 
     val weaponsmithLevels = listOf(
         VillagerLevelTrades("مبتدئ", listOf(
-            "يشتري الفحم مقابل الزمرد.",
-            "يبيع فأسًا حديدية أو سيفًا حديديًا مسحورًا."
+            "يشتري 15 فحمًا مقابل زمرد واحد.",
+            "يبيع فأسًا حديدية مقابل 3 زمردات، أو سيفًا حديديًا مسحورًا مقابل زمردين."
         )),
         VillagerLevelTrades("متدرب", listOf(
-            "يشتري سبائك الحديد مقابل الزمرد.",
-            "يبيع جرسًا."
+            "يشتري 4 سبائك حديد مقابل زمرد واحد.",
+            "يبيع جرسًا مقابل 36 زمردًا."
         )),
         VillagerLevelTrades("رحّالة", listOf(
-            "يشتري الصوان مقابل الزمرد."
+            "يشتري 24 صوانًا مقابل زمرد واحد."
         )),
         VillagerLevelTrades("خبير", listOf(
-            "يشتري الألماس مقابل الزمرد.",
-            "يبيع فأسًا ماسية مسحورة."
+            "يشتري ألماسة واحدة مقابل زمرد واحد.",
+            "يبيع فأسًا ماسية مسحورة عشوائيًا مقابل 12 زمردًا."
         )),
         VillagerLevelTrades("أستاذ", listOf(
-            "يبيع سيفًا ماسيًا مسحورًا."
+            "يبيع سيفًا ماسيًا مسحورًا عشوائيًا مقابل 8 زمردات."
         ))
     )
 
@@ -580,7 +580,7 @@ fun SmithTradeScreen(onBack: () -> Unit) {
             .padding(16.dp)
     ) {
         OutlinedButton(
-            onClick = onBack,
+            onClick = rememberSoundClick(onBack),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("العودة إلى المزيد")
@@ -607,7 +607,7 @@ fun SmithTradeScreen(onBack: () -> Unit) {
         )
 
         Button(
-            onClick = { selectedProfession = 0 },
+            onClick = rememberSoundClick({ selectedProfession = 0 }),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 6.dp),
@@ -623,7 +623,7 @@ fun SmithTradeScreen(onBack: () -> Unit) {
         }
 
         Button(
-            onClick = { selectedProfession = 1 },
+            onClick = rememberSoundClick({ selectedProfession = 1 }),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 6.dp),
@@ -648,24 +648,24 @@ fun CartographerTradeScreen(onBack: () -> Unit) {
         onBack = onBack,
         levels = listOf(
             VillagerLevelTrades("مبتدئ", listOf(
-                "يشتري الورق مقابل الزمرد.",
-                "يبيع خريطة فارغة."
+                "يشتري 24 ورقة مقابل زمرد واحد.",
+                "يبيع خريطة فارغة مقابل 7 زمردات."
             )),
             VillagerLevelTrades("متدرب", listOf(
-                "يشتري ألواح الزجاج مقابل الزمرد.",
-                "يبيع خرائط استكشاف للقرى وأكواخ المستنقعات ومعابد الأدغال."
+                "يشتري 11 لوح زجاج مقابل زمرد واحد.",
+                "يبيع خريطة استكشاف مقابل 8 زمردات وبوصلة؛ يختار القروي نوع الخريطة من مجموعة عروض هذا المستوى."
             )),
             VillagerLevelTrades("رحّالة", listOf(
-                "يشتري البوصلات مقابل الزمرد.",
-                "يبيع خرائط استكشاف للآثار البحرية وغرف المحاكمة (Trial Chambers)."
+                "يشتري بوصلة مقابل زمرد واحد.",
+                "يبيع خرائط استكشاف مقابل 12 أو 13 زمردًا وبوصلة، وتحدد الخريطة موقع بنية معينة."
             )),
             VillagerLevelTrades("خبير", listOf(
-                "يبيع إطار عنصر (Item Frame).",
-                "قد يبيع رايات بألوان متعددة."
+                "يبيع إطار عنصر مقابل 7 زمردات.",
+                "يبيع راية مقابل زمردين؛ يتغير لون الراية بحسب العرض."
             )),
             VillagerLevelTrades("أستاذ", listOf(
-                "يبيع نمط راية الكرة الأرضية (Globe Banner Pattern).",
-                "يبيع خريطة استكشاف لقصر الغابة (Woodland Mansion)."
+                "يبيع نمط راية الكرة الأرضية (Globe Banner Pattern) مقابل 8 زمردات.",
+                "يبيع خريطة استكشاف تحدد موقع بنية مقابل 14 زمردًا وبوصلة."
             ))
         )
     )

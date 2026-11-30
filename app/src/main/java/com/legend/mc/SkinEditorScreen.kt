@@ -1,5 +1,6 @@
 package com.legend.mc
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.content.ContentValues
 import android.os.Build
@@ -31,10 +32,32 @@ import androidx.compose.ui.unit.sp
 internal fun SkinEditorScreen() {
 
     val context = LocalContext.current
+    val draftPreferences = remember {
+        context.getSharedPreferences("mc_legend_skin_editor", Context.MODE_PRIVATE)
+    }
 
     val pixels = remember {
         mutableStateListOf<Color>().apply {
-            repeat(64 * 64) { add(Color.Transparent) }
+            val savedPixels = draftPreferences.getString("draft_pixels", null)
+                ?.split(",")
+                ?.mapNotNull { it.toIntOrNull() }
+
+            if (savedPixels?.size == 64 * 64) {
+                savedPixels.forEach { add(Color(it)) }
+            } else {
+                repeat(64 * 64) { add(Color.Transparent) }
+            }
+        }
+    }
+
+    fun saveDraft(showMessage: Boolean = false) {
+        val serializedPixels = pixels.joinToString(",") { it.toArgb().toString() }
+        draftPreferences.edit()
+            .putString("draft_pixels", serializedPixels)
+            .apply()
+
+        if (showMessage) {
+            Toast.makeText(context, "تم حفظ مسودة السكن على هذا الجهاز", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -78,6 +101,7 @@ internal fun SkinEditorScreen() {
             for (i in pixels.indices) {
                 pixels[i] = previous[i]
             }
+            saveDraft()
         }
     }
 
@@ -91,6 +115,7 @@ internal fun SkinEditorScreen() {
             for (i in pixels.indices) {
                 pixels[i] = next[i]
             }
+            saveDraft()
         }
     }
 
@@ -117,6 +142,7 @@ internal fun SkinEditorScreen() {
                 pixels[row * 64 + (63 - column)] = left
             }
         }
+        saveDraft()
     }
 
     fun clearAll() {
@@ -124,9 +150,11 @@ internal fun SkinEditorScreen() {
         for (i in pixels.indices) {
             pixels[i] = Color.Transparent
         }
+        saveDraft()
     }
 
     fun savePng() {
+        saveDraft()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Toast.makeText(context, "حفظ الصور يتطلب Android 10 أو أحدث", Toast.LENGTH_LONG).show()
             return
@@ -207,6 +235,7 @@ internal fun SkinEditorScreen() {
                             size.width.toFloat(),
                             size.height.toFloat()
                         )
+                        saveDraft()
                     }
                 }
                 .pointerInput(eraser, selectedColor, mirror) {
@@ -230,9 +259,11 @@ internal fun SkinEditorScreen() {
                         },
                         onDragEnd = {
                             touched = false
+                            saveDraft()
                         },
                         onDragCancel = {
                             touched = false
+                            saveDraft()
                         }
                     )
                 }
@@ -319,7 +350,7 @@ internal fun SkinEditorScreen() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(
-                onClick = { undo() },
+                onClick = rememberSoundClick({ undo() }),
                 modifier = Modifier.weight(1f),
                 enabled = undoHistory.isNotEmpty()
             ) {
@@ -327,7 +358,7 @@ internal fun SkinEditorScreen() {
             }
 
             OutlinedButton(
-                onClick = { redo() },
+                onClick = rememberSoundClick({ redo() }),
                 modifier = Modifier.weight(1f),
                 enabled = redoHistory.isNotEmpty()
             ) {
@@ -340,14 +371,14 @@ internal fun SkinEditorScreen() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
-                onClick = { eraser = !eraser },
+                onClick = rememberSoundClick({ eraser = !eraser }),
                 modifier = Modifier.weight(1f)
             ) {
                 Text(if (eraser) "الممحاة مفعّلة" else "الممحاة")
             }
 
             Button(
-                onClick = { mirror = !mirror },
+                onClick = rememberSoundClick({ mirror = !mirror }),
                 modifier = Modifier.weight(1f)
             ) {
                 Text(if (mirror) "التماثل مفعّل" else "الرسم المتماثل")
@@ -355,29 +386,36 @@ internal fun SkinEditorScreen() {
         }
 
         Button(
-            onClick = { correctSymmetry() },
+            onClick = rememberSoundClick({ correctSymmetry() }),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("تصحيح التماثل تلقائيًا")
         }
 
         OutlinedButton(
-            onClick = { clearAll() },
+            onClick = rememberSoundClick({ clearAll() }),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("مسح اللوحة بالكامل")
         }
 
+        OutlinedButton(
+            onClick = rememberSoundClick({ saveDraft(showMessage = true) }),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("حفظ المسودة")
+        }
+
         Button(
-            onClick = { savePng() },
+            onClick = rememberSoundClick({ savePng() }),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("💾 حفظ السكن PNG")
         }
 
         Text(
-            "التراجع والإعادة يحفظان آخر 50 عملية. " +
-                "تصحيح التماثل ينسخ النصف الأيسر إلى النصف الأيمن.",
+            "تُحفظ المسودة تلقائيًا على هذا الجهاز بعد الرسم أو التعديل، " +
+                "وتعود عند فتح المحرر مرة أخرى. التراجع والإعادة يحفظان آخر 50 عملية.",
             color = Color.LightGray,
             fontSize = 12.sp
         )

@@ -30,11 +30,47 @@ internal object CommandLibrary {
             name = name,
             command = command,
             category = categories[index / 20],
-            description = "أمر لماين كرافت Bedrock. قد يتطلب تفعيل الغش أو صلاحيات المشغّل.",
+            description = describeCommand(name, command) + " قد يتطلب تفعيل الغش أو صلاحيات المشغّل.",
             keywords = (name.split(" ") + command.removePrefix("/").split(" "))
                 .filter { it.isNotBlank() }
                 .distinct()
         )
+    }
+
+
+    private fun describeCommand(name: String, command: String): String {
+        return when {
+            command.startsWith("/tp ") -> "ينقل لاعبًا أو مجموعة لاعبين إلى موقع أو لاعب آخر."
+            command.startsWith("/spawnpoint") -> "يحدد نقطة ظهور اللاعب بعد الموت."
+            command.startsWith("/setworldspawn") -> "يحدد نقطة الظهور الأساسية للعالم."
+            command.startsWith("/spreadplayers") -> "يوزع اللاعبين على مواقع متباعدة ضمن نطاق محدد."
+            command.startsWith("/time ") -> "يغير وقت العالم إلى الوقت المحدد في الأمر."
+            command.startsWith("/weather ") -> "يغير حالة الطقس في العالم."
+            command.startsWith("/difficulty ") -> "يضبط مستوى صعوبة العالم."
+            command.startsWith("/gamemode ") -> "يغير نمط لعب اللاعب إلى النمط المحدد."
+            command.startsWith("/gamerule ") -> "يشغل أو يوقف قاعدة من قواعد العالم."
+            command.startsWith("/give ") -> "يضيف العنصر والكمية المحددين إلى مخزون اللاعب."
+            command.startsWith("/summon ") -> "يستدعي الكائن المحدد في موقع اللاعب أو الموقع الافتراضي."
+            command.startsWith("/effect ") -> "يمنح تأثيرًا للاعب أو يزيل التأثيرات عنه."
+            command.startsWith("/enchant ") -> "يضيف التعويذة المحددة إلى العنصر المناسب الذي يحمله اللاعب."
+            command.startsWith("/setblock ") -> "يضع كتلة محددة في إحداثيات معينة بالنسبة إلى موقعك."
+            command.startsWith("/fill ") -> "يملأ منطقة محددة بالكتلة المختارة أو يستبدل محتواها."
+            command.startsWith("/clone ") -> "ينسخ منطقة من الكتل إلى موقع آخر."
+            command.startsWith("/scoreboard ") -> "ينشئ لوحة نقاط أو يعرضها أو يعدل أهدافها وقيمها."
+            command.startsWith("/tag ") -> "يضيف وسمًا إلى لاعب أو يزيله أو يعرض وسومه."
+            command.startsWith("/execute ") -> "ينفذ أمرًا آخر وفق اللاعب أو الموقع المحدد."
+            command.startsWith("/clear ") -> "يحذف عناصر محددة أو جميع العناصر من مخزون اللاعب."
+            command.startsWith("/kill ") -> "يزيل الكيان أو الكيانات التي يحددها الأمر."
+            command.startsWith("/xp ") -> "يضيف نقاط خبرة أو مستويات خبرة إلى اللاعب."
+            command.startsWith("/say ") -> "يرسل رسالة عامة تظهر للاعبين في العالم."
+            command.startsWith("/msg ") -> "يرسل رسالة خاصة إلى اللاعب المحدد."
+            command.startsWith("/title ") -> "يعرض عنوانًا أو عنوانًا فرعيًا أو رسالة في شريط الحالة."
+            command.startsWith("/playsound ") -> "يشغل المؤثر الصوتي المحدد للاعب."
+            command.startsWith("/stopsound ") -> "يوقف الأصوات التي تعمل لدى اللاعب المحدد."
+            command.startsWith("/recipe ") -> "يضيف وصفات التصنيع المحددة إلى سجل اللاعب."
+            command.startsWith("/help") -> "يعرض المساعدة المتعلقة بالأوامر المتاحة."
+            else -> "ينفذ الإجراء الموضح في اسم الأمر: $name."
+        }
     }
 
     private fun normalizeArabic(text: String): String {
@@ -54,15 +90,16 @@ internal object CommandLibrary {
         listOf("ذهب", "ذهبي", "gold"),
         listOf("حديد", "iron"),
         listOf("نذرايت", "نيذرايت", "netherite"),
-        listOf("طيران", "الطيران", "اطير", "أطير", "يطير", "التحليق", "تحليق", "طير", "اطير", "ابداع", "الإبداع", "creative", "flying"),
+        listOf("طيران", "الطيران", "اطير", "أطير", "يطير", "التحليق", "تحليق", "طير", "ابداع", "الإبداع", "creative", "flying", "افعل", "فعل", "تفعيل", "شغل", "تشغيل"),
         listOf("ليل", "الليل", "ليلا", "ليلًا", "مساء", "night"),
         listOf("نهار", "النهار", "نهارا", "الصباح", "صباح", "day"),
         listOf("وقت", "الوقت", "زمن", "الزمن", "توقيت", "time"),
         listOf("طقس", "الطقس", "جو", "الجو", "weather"),
         listOf("مطر", "المطر", "ممطر", "rain"),
         listOf("عاصفه", "رعد", "رعديه", "thunder"),
-        listOf("قروي", "قرويين", "قريه", "villager", "villagers"),
-        listOf("استدعاء", "استحضر", "احضر", "summon"),
+        listOf("قروي", "قرويا", "قرويين", "قريه", "villager", "villagers"),
+        listOf("استدعاء", "استدعي", "استحضر", "احضر", "summon"),
+        listOf("تغيير", "تغير", "اغير", "غير", "بدل", "تبديل", "اضبط", "change", "set"),
         listOf("احصل", "الحصول", "اعطني", "اعطيني", "اعطاء", "give"),
         listOf("موارد", "اغراض", "عناصر", "اشياء", "items"),
         listOf("انتقل", "انتقال", "انقل", "نقل", "تنقل", "teleport", "tp"),

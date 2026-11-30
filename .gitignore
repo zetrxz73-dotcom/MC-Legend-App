@@ -1,8 +1,16 @@
-
-# Local Gradle files
+# Gradle and generated build output
 .gradle/
+**/build/
 
-# Local backup files
+# Machine-specific configuration
+local.properties
+
+# Signing keys and credentials
+*.jks
+*.keystore
+
+# Local backups and temporary copies
 *.backup
+*-backup
+*.search-backup
 *.before-skins
-app/release-key.jks

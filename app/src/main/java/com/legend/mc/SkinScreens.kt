@@ -87,13 +87,13 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         OutlinedButton(
-            onClick = {
+            onClick = rememberSoundClick({
                 if (page == "home") {
                     onBack()
                 } else {
                     page = "home"
                 }
-            },
+            }),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
@@ -153,7 +153,7 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(14.dp))
                         Button(
-                            onClick = { page = "library" },
+                            onClick = rememberSoundClick({ page = "library" }),
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF00C878)
@@ -185,7 +185,7 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(14.dp))
                         Button(
-                            onClick = { page = "studio" },
+                            onClick = rememberSoundClick({ page = "studio" }),
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFFFC857)
@@ -264,7 +264,7 @@ private fun SkinLibraryContent() {
         categories.forEach { category ->
             FilterChip(
                 selected = selectedCategory == category,
-                onClick = { selectedCategory = category },
+                onClick = rememberSoundClick({ selectedCategory = category }),
                 label = { Text(category) }
             )
         }
@@ -326,13 +326,13 @@ private fun SkinLibraryContent() {
             )
 
             Button(
-                onClick = {
+                onClick = rememberSoundClick({
                     val intent = Intent(
                         Intent.ACTION_VIEW,
                         Uri.parse("https://www.minecraftskins.com/")
                     )
                     context.startActivity(intent)
-                },
+                }),
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF00C878)
@@ -374,7 +374,7 @@ private fun SkinLibraryContent() {
             },
             confirmButton = {
                 TextButton(
-                    onClick = { selectedSkin = null }
+                    onClick = rememberSoundClick({ selectedSkin = null })
                 ) {
                     Text("إغلاق")
                 }
@@ -422,7 +422,7 @@ private fun SkinLibraryCard(
             )
 
             OutlinedButton(
-                onClick = onPreview,
+                onClick = rememberSoundClick(onPreview),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("معاينة")

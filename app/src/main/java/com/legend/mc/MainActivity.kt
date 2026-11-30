@@ -74,6 +74,7 @@ private val commandLibrary = CommandLibrary.all
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ButtonSound.initialize(applicationContext)
         setContent {
             MCLegendTheme {
                 MCApp()
@@ -120,7 +121,7 @@ private fun MCApp() {
                 tabs.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab.third,
-                        onClick = { selectedTab = tab.third },
+                        onClick = rememberSoundClick({ selectedTab = tab.third }),
                         icon = { Text(tab.second, fontSize = 21.sp) },
                         label = { Text(tab.first, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(
@@ -204,7 +205,7 @@ private fun FeatureCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp)
-            .clickable(onClick = onClick),
+            .clickable(onClick = rememberSoundClick(onClick)),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = CardColor)
     ) {
@@ -268,7 +269,7 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
                     )
                     Spacer(Modifier.height(15.dp))
                     Button(
-                        onClick = { onNavigate(1) },
+                        onClick = rememberSoundClick({ onNavigate(1) }),
                         colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                     ) {
                         Text("اكتشف الأوامر", color = Color.Black)
@@ -332,13 +333,13 @@ private fun CommandsScreen() {
     val clipboard = LocalClipboardManager.current
 
     val categories = listOf("الكل") + CommandLibrary.categories
-    val filteredCommands = commandLibrary.filter { command ->
-        val matchesCategory = selectedCategory == "الكل" ||
-            command.category == selectedCategory
-        val matchesSearch = command.name.contains(search, ignoreCase = true) ||
-            command.command.contains(search, ignoreCase = true) ||
-            command.description.contains(search, ignoreCase = true)
-        matchesCategory && matchesSearch
+    val searchedCommands = if (search.isBlank()) {
+        commandLibrary
+    } else {
+        CommandLibrary.search(search, limit = commandLibrary.size)
+    }
+    val filteredCommands = searchedCommands.filter { command ->
+        selectedCategory == "الكل" || command.category == selectedCategory
     }
 
     Column(
@@ -365,7 +366,7 @@ private fun CommandsScreen() {
             categories.forEach { category ->
                 FilterChip(
                     selected = selectedCategory == category,
-                    onClick = { selectedCategory = category },
+                    onClick = rememberSoundClick({ selectedCategory = category }),
                     label = { Text(category) }
                 )
             }
@@ -413,7 +414,7 @@ private fun CommandCard(command: MCCommand, onCopy: () -> Unit) {
             Text(command.description, color = GrayText, fontSize = 12.sp)
             Spacer(Modifier.height(10.dp))
             Button(
-                onClick = onCopy,
+                onClick = rememberSoundClick(onCopy),
                 colors = ButtonDefaults.buttonColors(containerColor = Emerald)
             ) {
                 Text("نسخ الأمر", color = Color.Black)
@@ -459,7 +460,7 @@ private fun AssistantScreen() {
                 )
                 Spacer(Modifier.height(12.dp))
                 Button(
-                    onClick = {
+                    onClick = rememberSoundClick({
                         val query = question.trim()
                         val found = CommandLibrary.search(query, limit = 3)
                         answer = when {
@@ -469,7 +470,7 @@ private fun AssistantScreen() {
                             }
                             else -> "لم أجد إجابة مطابقة في المكتبة الحالية. جرّب كلمات مثل: الوقت، الطقس، الألماس، القروي أو الطيران."
                         }
-                    },
+                    }),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                 ) {
@@ -518,8 +519,172 @@ private fun WorldScreen() {
         Triple("🌲", "عالم الغابات", "مغامرات وسط الغابات والكهوف.")
     )
 
-    var chosenChallenge by rememberSaveable { mutableStateOf(challenges.first()) }
+    val difficultyOptions = listOf("عادي", "صعب", "جنوني")
+
+    val challengeContent =
+        mapOf<Int, Map<String, Pair<String, List<String>>>>(
+            1 to mapOf(
+                "عادي" to (
+                    "ابدأ دون أدوات جاهزة، واجمع مواردك بنفسك وابقَ على قيد الحياة لمدة سبعة أيام." to
+                    listOf(
+                        "اجمع الخشب واصنع أدواتك الأساسية.",
+                        "اجمع الطعام وابنِ مأوى بسيطًا.",
+                        "اصنع درعًا واحمِ نفسك من الوحوش.",
+                        "أكمل سبعة أيام من البقاء."
+                    )
+                ),
+                "صعب" to (
+                    "ابقَ على قيد الحياة لمدة 14 يومًا مع موارد محدودة ودون استخدام الدروع الماسية." to
+                    listOf(
+                        "لا تستخدم صناديق أو موارد جاهزة.",
+                        "لا تنم أكثر من ثلاث مرات خلال التحدي.",
+                        "اهزم عشرة وحوش ليلية.",
+                        "أكمل 14 يومًا دون الموت."
+                    )
+                ),
+                "جنوني" to (
+                    "تحدَّ نفسك للبقاء 30 يومًا دون الموت، مع منع استخدام الدروع الماسية أو النوم." to
+                    listOf(
+                        "ابدأ دون أدوات أو طعام جاهز.",
+                        "يُمنع النوم طوال التحدي.",
+                        "لا تستخدم الدروع الماسية أو الطوطم.",
+                        "أكمل 30 يومًا دون الموت."
+                    )
+                )
+            ),
+            2 to mapOf(
+                "عادي" to (
+                    "ابدأ على جزيرة عائمة وابنِ منزلًا آمنًا باستخدام الموارد المتاحة." to
+                    listOf(
+                        "اجمع موارد الجزيرة المتاحة.",
+                        "أنشئ مصدرًا للطعام.",
+                        "وسّع الجزيرة باستخدام الجسور.",
+                        "ابنِ منزلًا آمنًا فوق السماء."
+                    )
+                ),
+                "صعب" to (
+                    "عِش على جزيرة صغيرة بموارد محدودة، ولا تستخدم الأرض الرئيسية." to
+                    listOf(
+                        "لا تنزل إلى الأرض الرئيسية.",
+                        "استخدم الموارد بحذر ولا تهدرها.",
+                        "أنشئ مزرعة ومصدر طعام مستمرًا.",
+                        "وسّع الجزيرة وابنِ قاعدة محمية."
+                    )
+                ),
+                "جنوني" to (
+                    "حاول بناء مملكة عائمة دون الاعتماد على الأرض الرئيسية، مع موارد شديدة المحدودية." to
+                    listOf(
+                        "لا تستخدم موارد من الأرض الرئيسية.",
+                        "لا تسقط من الجزيرة طوال التحدي.",
+                        "أنشئ مزرعة ومخزنًا للموارد.",
+                        "ابنِ قلعة عائمة متكاملة."
+                    )
+                )
+            ),
+            3 to mapOf(
+                "عادي" to (
+                    "أنشئ قرية صغيرة واجمع القرويين واحمهم من الوحوش." to
+                    listOf(
+                        "اجمع قرويين اثنين على الأقل.",
+                        "وفّر المنازل والأسِرّة.",
+                        "أنشئ إضاءة وأسوارًا حول القرية.",
+                        "احمِ القرويين من الوحوش."
+                    )
+                ),
+                "صعب" to (
+                    "أنشئ قرية متكاملة واحمِ خمسة قرويين على الأقل دون فقدان أي منهم." to
+                    listOf(
+                        "اجمع خمسة قرويين على الأقل.",
+                        "وفّر مهنًا مختلفة للقرويين.",
+                        "أنشئ أسوارًا وأبراج مراقبة.",
+                        "احمِ جميع القرويين من هجوم الوحوش."
+                    )
+                ),
+                "جنوني" to (
+                    "أنشئ مملكة قرويين محصنة ووفّر لهم الحماية الكاملة مع مواجهة غارات الوحوش." to
+                    listOf(
+                        "اجمع عشرة قرويين على الأقل.",
+                        "وفّر لهم المنازل والمهن والطعام.",
+                        "أنشئ دفاعات قوية حول المملكة.",
+                        "واجه غارة وأبقِ جميع القرويين أحياء."
+                    )
+                )
+            ),
+            4 to mapOf(
+                "عادي" to (
+                    "استكشف الكهوف واجمع المعادن والكنوز مع محاولة البقاء تحت الأرض." to
+                    listOf(
+                        "احمل المشاعل والطعام.",
+                        "اصنع أدوات تعدين مناسبة.",
+                        "اجمع الحديد والفحم والمعادن.",
+                        "استكشف كهفًا وعد إلى قاعدتك بأمان."
+                    )
+                ),
+                "صعب" to (
+                    "استكشف الكهوف بموارد محدودة واجمع الألماس دون الخروج إلى السطح." to
+                    listOf(
+                        "لا تخرج إلى سطح العالم.",
+                        "استخدم درعًا حديديًا فقط.",
+                        "اجمع خمسة ألماسات على الأقل.",
+                        "اعثر على كهف عميق واستكشفه بالكامل."
+                    )
+                ),
+                "جنوني" to (
+                    "ابقَ تحت الأرض طوال التحدي، واستكشف الكهوف الخطيرة واجمع كنوزًا نادرة." to
+                    listOf(
+                        "لا تستخدم النوم أو تخرج إلى السطح.",
+                        "لا تستخدم دروعًا ماسية.",
+                        "استكشف كهفًا عميقًا ومنطقة خطيرة.",
+                        "اجمع عشرة ألماسات واهزم وحشًا قويًا."
+                    )
+                )
+            ),
+            5 to mapOf(
+                "عادي" to (
+                    "اختبر مهارات البناء بإنشاء قلعة جميلة خلال يوم واحد داخل اللعبة." to
+                    listOf(
+                        "اختر موقعًا مناسبًا للقلعة.",
+                        "اجمع الحجر والخشب.",
+                        "صمّم الأبراج والأسوار والبوابة.",
+                        "أكمل القلعة خلال يوم واحد داخل اللعبة."
+                    )
+                ),
+                "صعب" to (
+                    "ابنِ قلعة كبيرة متعددة الأبراج مع تفاصيل دفاعية خلال يوم واحد داخل اللعبة." to
+                    listOf(
+                        "استخدم ثلاثة أنواع من الكتل على الأقل.",
+                        "أنشئ أربعة أبراج وأسوارًا كاملة.",
+                        "أضف بوابة دفاعية وغرفًا داخلية.",
+                        "أكمل القلعة خلال يوم واحد داخل اللعبة."
+                    )
+                ),
+                "جنوني" to (
+                    "أنشئ مملكة محصنة تضم قلعة رئيسية وأسوارًا وقرية ومرافق متكاملة." to
+                    listOf(
+                        "ابنِ قلعة رئيسية ضخمة.",
+                        "أنشئ أسوارًا وأبراج دفاع متعددة.",
+                        "أضف قرية ومزارع وطرقًا منظمة.",
+                        "أكمل المملكة خلال يوم واحد داخل اللعبة."
+                    )
+                )
+            )
+        )
+
+    var chosenChallenge by rememberSaveable {
+        mutableStateOf(challenges.first())
+    }
     var selectedDetail by rememberSaveable { mutableStateOf("") }
+    var selectedDifficulty by rememberSaveable {
+        mutableStateOf("عادي")
+    }
+
+    val challengeIndex = selectedDetail
+        .removePrefix("challenge_")
+        .toIntOrNull()
+
+    val challengeData = challengeIndex?.let {
+        challengeContent[it]?.get(selectedDifficulty)
+    }
 
     if (selectedDetail.isNotEmpty()) {
         val title = when (selectedDetail) {
@@ -534,27 +699,32 @@ private fun WorldScreen() {
             else -> "تفاصيل التحدي"
         }
 
-        val description = when (selectedDetail) {
+        val description = challengeData?.first ?: when (selectedDetail) {
             "islands" -> "ابدأ في جزر صغيرة تحيط بها المياه. اجمع الموارد ووسّع جزيرتك وابنِ عالمك الخاص."
             "kingdoms" -> "أنشئ مملكتك الخاصة، وابنِ القلاع والقرى والمزارع، واحمِ سكان مملكتك."
             "forest" -> "استكشف الغابات والكهوف، واجمع الأخشاب والموارد، وابنِ منزلًا وسط الطبيعة."
-            "challenge_1" -> "ابدأ دون أدوات أو موارد جاهزة، وحاول البقاء على قيد الحياة لمدة سبعة أيام داخل اللعبة."
-            "challenge_2" -> "ابدأ على جزيرة عائمة، وابنِ منزلك فوق السماء باستخدام الموارد المتاحة."
-            "challenge_3" -> "اعثر على قرية أو أنشئ واحدة، واجمع القرويين واحمهم من الزومبي والوحوش."
-            "challenge_4" -> "استكشف الكهوف وابحث عن المعادن والكنوز، وحاول إكمال مغامرتك دون مغادرة الكهوف."
-            "challenge_5" -> "اختبر مهارات البناء بإنشاء قلعة كبيرة ومميزة خلال يوم واحد داخل اللعبة."
             else -> ""
         }
 
-        val tips = when (selectedDetail) {
-            "islands" -> listOf("اجمع الخشب والموارد الأساسية.", "وفّر الطعام وأنشئ مأوى آمنًا.", "استخدم الجسور للتنقل بين الجزر.", "وسّع جزيرتك وابنِ مزرعة.")
-            "kingdoms" -> listOf("اختر موقعًا مناسبًا للعاصمة.", "أنشئ أسوارًا وأبراجًا للحماية.", "ابنِ منازل ومزارع للقرويين.", "أنشئ طرقًا تربط القرى والقلاع.")
-            "forest" -> listOf("اجمع الخشب والطعام.", "ابنِ مأوى آمنًا بين الأشجار.", "استكشف الكهوف واحمل المشاعل.", "أنشئ مزرعة لتوفير الطعام.")
-            "challenge_1" -> listOf("لا تستخدم أدوات جاهزة.", "اجمع الخشب وصنع أدواتك بنفسك.", "وفّر الطعام وابنِ مأوى.", "أكمل سبعة أيام من البقاء.")
-            "challenge_2" -> listOf("ابدأ على جزيرة عائمة.", "لا تعتمد على الأرض الرئيسية.", "استغل كل مورد متاح.", "ابنِ منزلًا آمنًا ووسّع الجزيرة.")
-            "challenge_3" -> listOf("اجمع القرويين في مكان آمن.", "أنشئ إضاءة وأسوارًا حول القرية.", "وفّر الطعام والمنازل.", "احمِ القرية من الوحوش.")
-            "challenge_4" -> listOf("احمل المشاعل والطعام وأدوات التعدين.", "استكشف الممرات بحذر.", "اجمع المعادن والكنوز.", "حاول عدم الخروج إلى سطح العالم.")
-            "challenge_5" -> listOf("اختر موقعًا مناسبًا للقلعة.", "اجمع الحجر والخشب.", "صمّم الأبراج والأسوار والبوابة.", "أكمل البناء خلال يوم واحد داخل اللعبة.")
+        val tips = challengeData?.second ?: when (selectedDetail) {
+            "islands" -> listOf(
+                "اجمع الخشب والموارد الأساسية.",
+                "وفّر الطعام وأنشئ مأوى آمنًا.",
+                "استخدم الجسور للتنقل بين الجزر.",
+                "وسّع جزيرتك وابنِ مزرعة."
+            )
+            "kingdoms" -> listOf(
+                "اختر موقعًا مناسبًا للعاصمة.",
+                "أنشئ أسوارًا وأبراجًا للحماية.",
+                "ابنِ منازل ومزارع للقرويين.",
+                "أنشئ طرقًا تربط القرى والقلاع."
+            )
+            "forest" -> listOf(
+                "اجمع الخشب والطعام.",
+                "ابنِ مأوى آمنًا بين الأشجار.",
+                "استكشف الكهوف واحمل المشاعل.",
+                "أنشئ مزرعة لتوفير الطعام."
+            )
             else -> emptyList()
         }
 
@@ -565,13 +735,54 @@ private fun WorldScreen() {
                 .padding(18.dp)
         ) {
             OutlinedButton(
-                onClick = { selectedDetail = "" },
+                onClick = rememberSoundClick({ selectedDetail = "" }),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("العودة إلى العوالم والتحديات")
             }
 
             Header(title)
+
+            if (challengeIndex != null) {
+                SectionTitle("اختر مستوى الصعوبة")
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    difficultyOptions.forEach { difficulty ->
+                        FilterChip(
+                            selected = selectedDifficulty == difficulty,
+                            onClick = rememberSoundClick({
+                                selectedDifficulty = difficulty
+                            }),
+                            label = {
+                                Text(
+                                    when (difficulty) {
+                                        "عادي" -> "🟢 عادي"
+                                        "صعب" -> "🟠 صعب"
+                                        else -> "🔴 جنوني"
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+
+                Text(
+                    when (selectedDifficulty) {
+                        "عادي" -> "مناسب للمبتدئين وتعلّم أساسيات التحدي."
+                        "صعب" -> "تحديات أقوى وقيود وموارد أقل."
+                        else -> "أقصى مستوى من التحدي للاعبين المحترفين."
+                    },
+                    color = Gold,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
+
             SectionTitle("نبذة عن العالم أو التحدي")
 
             Card(
@@ -637,11 +848,11 @@ private fun WorldScreen() {
                 Text(chosenChallenge, color = WhiteText)
                 Spacer(Modifier.height(12.dp))
                 Button(
-                    onClick = {
+                    onClick = rememberSoundClick({
                         chosenChallenge = challenges.filterNot {
                             it == chosenChallenge
                         }.random()
-                    },
+                    }),
                     colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                 ) {
                     Text("اقترح تحديًا آخر", color = Color.Black)
@@ -683,6 +894,7 @@ private fun WorldScreen() {
 private fun MoreScreen() {
     val context = LocalContext.current
     var notificationsEnabled by rememberSaveable { mutableStateOf(true) }
+    var buttonSoundsEnabled by remember { mutableStateOf(ButtonSound.isEnabled(context)) }
     var selectedSection by rememberSaveable { mutableStateOf("") }
 
     if (selectedSection.isNotEmpty()) {
@@ -754,6 +966,42 @@ private fun MoreScreen() {
             SectionTitle("التحديثات والإعدادات")
 
             Card(
+                colors = CardDefaults.cardColors(containerColor = CardColor),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "أصوات الأزرار",
+                        color = WhiteText,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "تشغيل المؤثر الصوتي عند الضغط",
+                            color = GrayText,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = buttonSoundsEnabled,
+                            onCheckedChange = { enabled ->
+                                ButtonSound.setEnabled(context, enabled)
+                                buttonSoundsEnabled = enabled
+                                if (enabled) ButtonSound.play(context)
+                            }
+                        )
+                    }
+                    Text(
+                        "يمكنك تشغيل الصوت أو إيقافه في أي وقت. يتم حفظ اختيارك.",
+                        color = GrayText,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Card(
                 colors = CardDefaults.cardColors(
                     containerColor = CardColor
                 ),
@@ -817,7 +1065,7 @@ private fun MoreScreen() {
                     Spacer(Modifier.height(12.dp))
 
                     Button(
-                        onClick = {
+                        onClick = rememberSoundClick({
                             if (!Settings.canDrawOverlays(context)) {
                                 val intent = Intent(
                                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -840,7 +1088,7 @@ private fun MoreScreen() {
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
-                        },
+                        }),
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                     ) {
@@ -848,7 +1096,7 @@ private fun MoreScreen() {
                     }
 
                     OutlinedButton(
-                        onClick = {
+                        onClick = rememberSoundClick({
                             context.stopService(
                                 Intent(context, FloatingCommandService::class.java)
                             )
@@ -857,7 +1105,7 @@ private fun MoreScreen() {
                                 "تم إرسال طلب إيقاف الفقاعة.",
                                 Toast.LENGTH_SHORT
                             ).show()
-                        },
+                        }),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("إيقاف الفقاعة العائمة", color = WhiteText)
@@ -1016,7 +1264,7 @@ private fun MoreDetailScreen(
             .padding(18.dp)
     ) {
         OutlinedButton(
-            onClick = onBack,
+            onClick = rememberSoundClick(onBack),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("العودة إلى المزيد")
