@@ -505,6 +505,27 @@ private fun AssistantScreen() {
 
 @Composable
 private fun WorldScreen() {
+    val context = LocalContext.current
+    var showWorldCreator by rememberSaveable { mutableStateOf(false) }
+    var savedWorlds by remember { mutableStateOf(WorldStorage.loadAll(context)) }
+
+    if (showWorldCreator) {
+        WorldCreatorScreen(
+            onBack = { showWorldCreator = false },
+            onCreate = { config ->
+                val saved = WorldStorage.save(context, config)
+                savedWorlds = WorldStorage.loadAll(context)
+                if (saved) {
+                    Toast.makeText(context, "تم حفظ إعدادات العالم", Toast.LENGTH_SHORT).show()
+                    showWorldCreator = false
+                } else {
+                    Toast.makeText(context, "تعذر حفظ إعدادات العالم", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+        return
+    }
+
     val challenges = listOf(
         "تحدي البقاء: ابدأ دون أدوات وحاول البقاء 7 أيام.",
         "تحدي السماء: ابنِ منزلك فوق جزيرة عائمة.",
@@ -831,6 +852,46 @@ private fun WorldScreen() {
             .padding(18.dp)
     ) {
         Header("العوالم والتحديات")
+
+        Button(
+            onClick = rememberSoundClick({ showWorldCreator = true }),
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Emerald)
+        ) {
+            Text("＋ إنشاء عالم جديد", color = Color.Black, fontWeight = FontWeight.Bold)
+        }
+
+        if (savedWorlds.isNotEmpty()) {
+            SectionTitle("إعدادات العوالم المحفوظة")
+            savedWorlds.forEach { world ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardColor),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(world.name, color = WhiteText, fontWeight = FontWeight.Bold)
+                        Text(
+                            "${world.worldType} • ${world.difficulty} • ${world.gameMode}" +
+                                if (world.hardcore) " • HARDCORE" else "",
+                            color = GrayText,
+                            fontSize = 12.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = rememberSoundClick({
+                                    val deleted = WorldStorage.delete(context, world.name)
+                                    savedWorlds = WorldStorage.loadAll(context)
+                                    if (!deleted) Toast.makeText(context, "تعذر حذف الإعداد", Toast.LENGTH_SHORT).show()
+                                })
+                            ) {
+                                Text("حذف الإعداد")
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         Text(
             "تحديك المقترح",
