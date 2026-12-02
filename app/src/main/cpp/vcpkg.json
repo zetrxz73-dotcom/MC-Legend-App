@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "minehub-bridger-android",
+  "version-string": "0.1.0",
+  "dependencies": [
+    {
+      "name": "libdeflate",
+      "default-features": false,
+      "features": ["compression", "decompression", "gzip", "zlib"]
+    },
+    {
+      "name": "minizip-ng",
+      "default-features": false,
+      "features": ["zlib"]
+    },
+    "zlib",
+    "tl-expected",
+    "xxhash",
+    "spdlog"
+  ]
+}

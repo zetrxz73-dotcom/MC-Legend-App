@@ -14,3 +14,6 @@ local.properties
 *-backup
 *.search-backup
 *.before-skins
+
+app/src/main/cpp/vcpkg_installed/
+app/src/main/cpp/generated/

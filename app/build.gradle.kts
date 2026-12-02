@@ -13,7 +13,19 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "2.0"
-    }
+
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags += "-std=c++20"
+                arguments += listOf(
+                    "-DCMAKE_PREFIX_PATH=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android"
+                )
+            }
+        }
+}
 
     signingConfigs {
         create("release") {
@@ -46,6 +58,13 @@ android {
 
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.4"
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 }
 
