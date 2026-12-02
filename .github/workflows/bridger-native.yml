@@ -51,6 +51,13 @@ jobs:
             --x-manifest-root="$GITHUB_WORKSPACE/app/src/main/cpp" \
             --x-install-root="$GITHUB_WORKSPACE/app/src/main/cpp/vcpkg_installed"
 
+      - name: Inspect tl-expected installation
+        run: |
+          echo "===== INSTALL ROOT ====="
+          find app/src/main/cpp/vcpkg_installed -iname '*tl-expected*' -print
+          echo "===== CMAKE CONFIG FILES ====="
+          find app/src/main/cpp/vcpkg_installed -iname '*config.cmake' -print
+
       - name: Generate Bridger embedded resources with host compiler
         run: |
           python3 app/src/main/cpp/scripts/generate_embedded_resources.py \
