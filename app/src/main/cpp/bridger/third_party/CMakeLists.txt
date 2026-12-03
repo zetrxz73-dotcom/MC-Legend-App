@@ -65,6 +65,7 @@ if(WIN32)
 else()
     target_sources(leveldb_mcpe PRIVATE
         ${LEVELDB_DIR}/port/port_posix.cc
+        ${LEVELDB_DIR}/port/port_posix_sse.cc
         ${LEVELDB_DIR}/util/env_posix.cc)
     target_compile_definitions(leveldb_mcpe PUBLIC LEVELDB_PLATFORM_POSIX)
     # The OS macro upstream's build_detect_platform sets: port_posix.h picks the byte-order header with it.
