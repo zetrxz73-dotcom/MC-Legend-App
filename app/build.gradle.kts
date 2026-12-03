@@ -25,7 +25,8 @@ android {
                     "-Dtl-expected_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/tl-expected",
                     "-DxxHash_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/xxhash",
                     "-Dspdlog_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/spdlog",
-                    "-Dfmt_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/fmt"
+                    "-Dfmt_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/fmt",
+                    "-Dlibdeflate_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/libdeflate"
                 )
             }
         }
