@@ -4,7 +4,9 @@
 
 #include <cerrno>
 #include <cstring>
+#if !defined(__ANDROID__)
 #include <spawn.h>
+#endif
 #include <string>
 #include <vector>
 
@@ -12,7 +14,9 @@
 #include <mach-o/dyld.h>
 #endif
 
+#if !defined(__ANDROID__)
 extern char** environ;
+#endif
 
 namespace bridger::platform {
 
@@ -36,6 +40,13 @@ Result<std::filesystem::path> executable_path() {
 }
 
 Status launch_detached(const std::filesystem::path& exe, std::span<const std::string> args) {
+#if defined(__ANDROID__)
+    (void)exe;
+    (void)args;
+    return make_error(
+        ErrorCode::NotImplemented,
+        "launching a detached process is not supported on Android");
+#else
     std::vector<std::string> owned;
     owned.push_back(exe.string());
     owned.insert(owned.end(), args.begin(), args.end());
@@ -46,6 +57,7 @@ Status launch_detached(const std::filesystem::path& exe, std::span<const std::st
     const int rc = ::posix_spawn(&pid, exe.c_str(), nullptr, nullptr, argv.data(), environ);
     if (rc != 0) return make_error(ErrorCode::IoError, "could not start " + exe.string() + ": " + std::strerror(rc));
     return {};
+#endif
 }
 
 } // namespace bridger::platform

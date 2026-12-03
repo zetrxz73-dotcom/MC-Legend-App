@@ -6,7 +6,12 @@
 #include <bridger/platform/paths.hpp>
 
 #include <cerrno>
-#include <cstdio> // renameat2 (Linux), renamex_np (macOS)
+#if defined(__APPLE__)
+#include <stdio.h> // renamex_np, RENAME_EXCL
+#elif defined(__linux__) || defined(__ANDROID__)
+#include <linux/fs.h>    // RENAME_NOREPLACE
+#include <sys/syscall.h> // SYS_renameat2
+#endif
 #include <cstdint>
 #include <cstring>
 #include <fcntl.h>
@@ -89,30 +94,88 @@ public:
         return {};
     }
 
-    // Rename without replacing, files and folders alike: renameat2(RENAME_NOREPLACE) on Linux, renamex_np(RENAME_EXCL)
-    // on macOS; both fail atomically when the target exists. File systems without it: link() + unlink() for files
-    // (also atomic), and an existence check right before rename() for folders.
+    // Rename without replacing, atomically where the platform exposes the required primitive.
     Status move_new(const std::filesystem::path& from, const std::filesystem::path& to) override {
-#if defined(__APPLE__)
-        if (::renamex_np(from.c_str(), to.c_str(), RENAME_EXCL) == 0) return sync_parent(to);
-#elif defined(__linux__)
-        if (::renameat2(AT_FDCWD, from.c_str(), AT_FDCWD, to.c_str(), RENAME_NOREPLACE) == 0) return sync_parent(to);
-#endif
-#if defined(__APPLE__) || defined(__linux__)
-        if (errno != EINVAL && errno != ENOSYS && errno != ENOTSUP) return last_error("rename failed", to);
-#endif
-        struct stat st {};
-        if (::stat(from.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
-            if (::lstat(to.c_str(), &st) == 0) {
-                errno = EEXIST;
-                return last_error("rename failed", to);
+        auto parent_dir = [](const std::filesystem::path& path) {
+            auto dir = path.parent_path();
+            if (dir.empty()) dir = ".";
+            return dir.lexically_normal();
+        };
+
+        auto sync_after_move = [&]() -> Status {
+            const auto source_dir = parent_dir(from);
+            const auto destination_dir = parent_dir(to);
+
+            if (source_dir == destination_dir) {
+                const Status sync = sync_parent(to);
+                if (sync) return {};
+                return make_error(
+                    ErrorCode::IoError,
+                    "move succeeded, but durability is uncertain; syncing directory '" +
+                        destination_dir.string() + "' failed: " + sync.error().describe());
             }
-            if (::rename(from.c_str(), to.c_str()) != 0) return last_error("rename failed", to);
-            return sync_parent(to);
+
+            const Status source_sync = sync_parent(from);
+            const Status destination_sync = sync_parent(to);
+
+            if (source_sync && destination_sync) return {};
+
+            std::string message =
+                "move succeeded, but durability is uncertain; directory synchronization failed: ";
+
+            if (!source_sync) {
+                message += "source directory '" + source_dir.string() +
+                           "': " + source_sync.error().describe();
+            }
+
+            if (!destination_sync) {
+                if (!source_sync) message += "; ";
+                message += "destination directory '" + destination_dir.string() +
+                           "': " + destination_sync.error().describe();
+            }
+
+            return make_error(ErrorCode::IoError, std::move(message));
+        };
+
+#if defined(__APPLE__)
+        if (::renamex_np(from.c_str(), to.c_str(), RENAME_EXCL) == 0) {
+            return sync_after_move();
         }
-        if (::link(from.c_str(), to.c_str()) != 0) return last_error("rename failed", to);
-        if (::unlink(from.c_str()) != 0) return last_error("removing the temporary name failed", from);
-        return sync_parent(to);
+#elif defined(__ANDROID__) && defined(SYS_renameat2) && defined(RENAME_NOREPLACE)
+        if (::syscall(SYS_renameat2, AT_FDCWD, from.c_str(),
+                      AT_FDCWD, to.c_str(), RENAME_NOREPLACE) == 0) {
+            return sync_after_move();
+        }
+#elif defined(__ANDROID__)
+        return make_error(
+            ErrorCode::NotImplemented,
+            "atomic rename without replacement is unavailable in this Android build");
+#elif defined(__linux__) && defined(SYS_renameat2) && defined(RENAME_NOREPLACE)
+        if (::syscall(SYS_renameat2, AT_FDCWD, from.c_str(),
+                      AT_FDCWD, to.c_str(), RENAME_NOREPLACE) == 0) {
+            return sync_after_move();
+        }
+#elif defined(__linux__)
+        return make_error(
+            ErrorCode::NotImplemented,
+            "atomic rename without replacement is unavailable in this Linux build");
+#else
+        return make_error(
+            ErrorCode::NotImplemented,
+            "atomic rename without replacement is not supported on this platform");
+#endif
+
+        const int rename_error = errno;
+        if (rename_error == ENOSYS ||
+            rename_error == ENOTSUP ||
+            rename_error == EOPNOTSUPP) {
+            return make_error(
+                ErrorCode::NotImplemented,
+                "atomic rename without replacement is not supported by this platform or filesystem");
+        }
+
+        errno = rename_error;
+        return last_error("rename failed", to);
     }
 
     Status move_replace(const std::filesystem::path& from, const std::filesystem::path& to) override {
