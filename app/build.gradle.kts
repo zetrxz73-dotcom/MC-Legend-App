@@ -24,7 +24,8 @@ android {
                     "-DCMAKE_PREFIX_PATH=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android",
                     "-Dtl-expected_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/tl-expected",
                     "-DxxHash_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/xxhash",
-                    "-Dspdlog_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/spdlog"
+                    "-Dspdlog_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/spdlog",
+                    "-Dfmt_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/fmt"
                 )
             }
         }
