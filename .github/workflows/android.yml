@@ -31,6 +31,45 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Install Android NDK and CMake
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Bootstrap vcpkg
+        run: |
+          git clone --depth 1 https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+
+      - name: Disable spdlog unlocked fwrite on Android
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import os
+
+          portfile = Path(os.environ["RUNNER_TEMP"]) / "vcpkg/ports/spdlog/portfile.cmake"
+          text = portfile.read_text()
+          needle = "${FEATURE_OPTIONS}\n"
+          assert text.count(needle) == 1, "Unexpected spdlog portfile; no change applied"
+          portfile.write_text(text.replace(needle, needle + "-DSPDLOG_FWRITE_UNLOCKED=OFF\n", 1))
+          print("Disabled SPDLOG_FWRITE_UNLOCKED for Android")
+          PYCODE
+
+      - name: Build Android native dependencies
+        run: |
+          "$VCPKG_ROOT/vcpkg" install \
+            --triplet arm64-android \
+            --x-manifest-root="$GITHUB_WORKSPACE/app/src/main/cpp" \
+            --x-install-root="$GITHUB_WORKSPACE/app/src/main/cpp/vcpkg_installed"
+
+      - name: Generate Bridger embedded resources with host compiler
+        run: |
+          python3 app/src/main/cpp/scripts/generate_embedded_resources.py \
+            --bridger-root app/src/main/cpp/bridger \
+            --output app/src/main/cpp/generated
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
