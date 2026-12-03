@@ -21,7 +21,8 @@ android {
             cmake {
                 cppFlags += "-std=c++20"
                 arguments += listOf(
-                    "-DCMAKE_PREFIX_PATH=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android"
+                    "-DCMAKE_PREFIX_PATH=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android",
+                    "-Dtl-expected_DIR=${projectDir}/src/main/cpp/vcpkg_installed/arm64-android/share/tl-expected"
                 )
             }
         }
