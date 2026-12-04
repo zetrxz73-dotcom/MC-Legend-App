@@ -1,19 +1,16 @@
 package com.legend.mc
 
 import android.content.ContentResolver
-import android.net.Uri
 import android.content.Context
+import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.security.SecureRandom
 
 /**
- * Android facade for the native Bridger world writer.
- *
- * The first integration milestone deliberately creates a verified starter
- * superflat Hardcore world. It does not yet generate the app's island/forest/
- * cave terrain presets or wire a button into WorldCreatorScreen.
+ * Creates Bedrock .mcworld archives through the native Bridger writer.
+ * Terrain presets are not generated yet; the current native starter is superflat.
  */
 class BridgerEngine(context: Context) {
     private val appContext = context.applicationContext
@@ -27,28 +24,51 @@ class BridgerEngine(context: Context) {
     private external fun nativeCreateWorld(
         worldName: String,
         seed: Long,
-        cacheDirectory: String
+        cacheDirectory: String,
+        gameType: Int,
+        difficulty: Int,
+        hardcore: Boolean
     ): ByteArray
 
-    /** Creates an actual Bedrock .mcworld archive in memory. */
-    fun createHardcoreWorld(config: WorldCreatorConfig): ByteArray {
-        require(config.hardcore) { "فعّل وضع Hardcore أولاً" }
-        require(HardcoreWorld.validate(config)) {
-            "يتطلب Hardcore صعوبة جنوني ونمط Survival"
+    fun createWorld(config: WorldCreatorConfig): ByteArray {
+        val gameType = when (config.gameMode) {
+            "Survival" -> 0
+            "Creative" -> 1
+            "Adventure" -> 2
+            else -> throw IllegalArgumentException("نمط اللعب غير صالح")
         }
 
-        val worldName = config.name.trim().ifEmpty { "MineHub Hardcore" }
+        val difficulty = when (config.difficulty) {
+            "سلمي" -> 0
+            "سهل" -> 1
+            "عادي" -> 2
+            "صعب", "جنوني" -> 3
+            else -> throw IllegalArgumentException("مستوى الصعوبة غير صالح")
+        }
+
+        require(!config.hardcore || (gameType == 0 && config.difficulty == "جنوني")) {
+            "يتطلب Hardcore نمط Survival والصعوبة جنوني"
+        }
+
+        val worldName = config.name.trim().ifEmpty { "MineHub World" }
         val seed = config.seed.trim().toLongOrNull() ?: SecureRandom().nextLong()
-        return nativeCreateWorld(worldName, seed, appContext.cacheDir.absolutePath)
+
+        return nativeCreateWorld(
+            worldName,
+            seed,
+            appContext.cacheDir.absolutePath,
+            gameType,
+            difficulty,
+            config.hardcore
+        )
     }
 
-    /** Writes the generated .mcworld bytes to a URI returned by Android's SAF picker. */
-    suspend fun exportHardcoreWorld(
+    suspend fun exportWorld(
         config: WorldCreatorConfig,
         contentResolver: ContentResolver,
         destination: Uri
     ) {
-        val archive = withContext(Dispatchers.IO) { createHardcoreWorld(config) }
+        val archive = withContext(Dispatchers.IO) { createWorld(config) }
         withContext(Dispatchers.IO) {
             val output = contentResolver.openOutputStream(destination)
                 ?: throw IOException("تعذّر فتح ملف التصدير")

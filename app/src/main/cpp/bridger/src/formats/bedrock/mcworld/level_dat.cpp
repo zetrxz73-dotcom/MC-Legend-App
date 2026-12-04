@@ -35,7 +35,7 @@ std::vector<u8> encode_level_dat(const LevelDatOptions& o) {
     str("BiomeOverride", "");
     b("CenterMapsToOrigin", false);
     b("ConfirmedPlatformLockedContent", false);
-    i("Difficulty", o.hardcore ? 3 : 2);
+    i("Difficulty", o.difficulty);
     str("FlatWorldLayers", o.flat_world_layers);
     b("ForceGameType", false);
     b("IsHardcore", o.hardcore);

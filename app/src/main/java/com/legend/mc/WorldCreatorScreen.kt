@@ -32,14 +32,27 @@ data class WorldCreatorConfig(
 @Composable
 fun WorldCreatorScreen(
     onBack: () -> Unit,
-    onCreate: (WorldCreatorConfig) -> Unit
+    onCreate: (WorldCreatorConfig) -> Unit,
+    initialConfig: WorldCreatorConfig? = null
 ) {
-    var worldName by rememberSaveable { mutableStateOf("") }
-    var worldType by rememberSaveable { mutableStateOf("عالم الجزر") }
-    var difficulty by rememberSaveable { mutableStateOf("عادي") }
-    var gameMode by rememberSaveable { mutableStateOf("Survival") }
-    var seed by rememberSaveable { mutableStateOf("") }
-    var hardcore by rememberSaveable { mutableStateOf(false) }
+    var worldName by rememberSaveable(initialConfig?.name) {
+        mutableStateOf(initialConfig?.name ?: "")
+    }
+    var worldType by rememberSaveable(initialConfig?.name) {
+        mutableStateOf(initialConfig?.worldType ?: "عالم الجزر")
+    }
+    var difficulty by rememberSaveable(initialConfig?.name) {
+        mutableStateOf(initialConfig?.difficulty ?: "عادي")
+    }
+    var gameMode by rememberSaveable(initialConfig?.name) {
+        mutableStateOf(initialConfig?.gameMode ?: "Survival")
+    }
+    var seed by rememberSaveable(initialConfig?.name) {
+        mutableStateOf(initialConfig?.seed ?: "")
+    }
+    var hardcore by rememberSaveable(initialConfig?.name) {
+        mutableStateOf(initialConfig?.hardcore ?: false)
+    }
     var showNameError by remember { mutableStateOf(false) }
 
     val worldTypes = listOf(
@@ -70,7 +83,7 @@ fun WorldCreatorScreen(
         Spacer(Modifier.height(18.dp))
 
         Text(
-            "🌍 منشئ العوالم",
+            if (initialConfig == null) "🌍 منشئ العوالم" else "✏️ تعديل إعدادات العالم",
             color = CreatorGold,
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold
@@ -130,7 +143,10 @@ fun WorldCreatorScreen(
         CreatorOptions(
             options = gameModes,
             selected = gameMode,
-            onSelect = { gameMode = it }
+            onSelect = {
+                gameMode = it
+                if (it != "Survival") hardcore = false
+            }
         )
 
         CreatorSection("بذرة العالم (Seed)")
@@ -169,7 +185,7 @@ fun WorldCreatorScreen(
                             hardcore = it
                             if (it) difficulty = "جنوني"
                         },
-                        enabled = difficulty == "جنوني"
+                        enabled = difficulty == "جنوني" && gameMode == "Survival"
                     )
                 }
 
@@ -180,9 +196,9 @@ fun WorldCreatorScreen(
                     lineHeight = 20.sp
                 )
 
-                if (difficulty != "جنوني") {
+                if (difficulty != "جنوني" || gameMode != "Survival") {
                     Text(
-                        "اختر الصعوبة الجنونية لتفعيل HARDCORE",
+                        "يتطلب HARDCORE نمط Survival والصعوبة الجنونية",
                         color = CreatorGold,
                         fontSize = 11.sp
                     )
@@ -218,7 +234,7 @@ fun WorldCreatorScreen(
             shape = RoundedCornerShape(14.dp)
         ) {
             Text(
-                "متابعة تجهيز العالم",
+                if (initialConfig == null) "متابعة تجهيز العالم" else "حفظ التعديلات",
                 color = Color.Black,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
@@ -228,7 +244,10 @@ fun WorldCreatorScreen(
         Spacer(Modifier.height(20.dp))
 
         Text(
-            "ملاحظة: هذه المرحلة تجمع إعدادات العالم. إنشاء ملف Bedrock الحقيقي وتصديره سنضيفهما في المرحلة التالية.",
+            if (initialConfig == null)
+                "بعد حفظ الإعدادات يمكنك إنشاء ملف .mcworld وتحديد مكان حفظه. التضاريس الخاصة بالأنواع المختلفة لم تُنفذ بعد."
+            else
+                "عدّل الإعدادات ثم احفظها للاحتفاظ بالتغييرات.",
             color = CreatorWhite.copy(alpha = 0.65f),
             fontSize = 11.sp,
             lineHeight = 18.sp

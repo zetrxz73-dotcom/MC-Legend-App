@@ -71,11 +71,23 @@ bridger::StateId intern_state(const std::shared_ptr<bridger::BlockStateRegistry>
     return registry->intern(parsed.value());
 }
 
-std::vector<bridger::u8> create_world(const std::string& level_name, long long seed,
-                                      const std::filesystem::path& cache_directory) {
+std::vector<bridger::u8> create_world(
+    const std::string& level_name, long long seed,
+    const std::filesystem::path& cache_directory,
+    int game_type, int difficulty, bool hardcore) {
     using namespace bridger;
     using namespace bridger::formats::bedrock;
     using namespace bridger::translate;
+
+    if (game_type < 0 || game_type > 2) {
+        throw std::runtime_error("Invalid game mode");
+    }
+    if (difficulty < 0 || difficulty > 3) {
+        throw std::runtime_error("Invalid difficulty");
+    }
+    if (hardcore && (game_type != 0 || difficulty != 3)) {
+        throw std::runtime_error("Hardcore requires Survival and Hard difficulty");
+    }
 
     auto mapping_result = MappingData::embedded();
     if (!mapping_result) throw std::runtime_error("Bridger mapping data could not be loaded");
@@ -111,9 +123,10 @@ std::vector<bridger::u8> create_world(const std::string& level_name, long long s
     }
 
     NewWorldOptions options;
-    options.level.level_name = level_name.empty() ? "MineHub Hardcore" : level_name;
-    options.level.hardcore = true;
-    options.level.game_type = 0;
+    options.level.level_name = level_name.empty() ? "MineHub World" : level_name;
+    options.level.hardcore = hardcore;
+    options.level.game_type = game_type;
+    options.level.difficulty = difficulty;
     options.level.random_seed = static_cast<i64>(seed);
     options.level.spawn = {0, -59, 0};
     options.level.flat_world_layers = default_flat_world_layers();
@@ -140,18 +153,34 @@ std::vector<bridger::u8> create_world(const std::string& level_name, long long s
     ScopedTempDirectory work(cache_directory);
     auto world_result = write_new_world(structure, options, state_nbt, work.path());
     if (!world_result) throw std::runtime_error("Bridger failed to write the .mcworld archive");
-    return std::move(world_result.value());
+
+    auto archive = std::move(world_result.value());
+
+    ScopedTempDirectory validation_work(cache_directory);
+    auto validation = validate_mcworld(archive, validation_work.path());
+    if (!validation) {
+        throw std::runtime_error(
+            "Bridger generated an invalid .mcworld archive: " +
+            validation.error().describe());
+    }
+
+    return archive;
 }
 
 } // namespace
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_com_legend_mc_BridgerEngine_nativeCreateWorld(JNIEnv* env, jobject /*thiz*/, jstring world_name,
-                                                    jlong seed, jstring cache_directory) {
+Java_com_legend_mc_BridgerEngine_nativeCreateWorld(
+    JNIEnv* env, jobject /*thiz*/, jstring world_name,
+    jlong seed, jstring cache_directory,
+    jint game_type, jint difficulty, jboolean hardcore) {
     try {
         const std::string name = to_utf8(env, world_name);
         const std::filesystem::path cache_path(to_utf8(env, cache_directory));
-        const std::vector<bridger::u8> bytes = create_world(name, static_cast<long long>(seed), cache_path);
+        const std::vector<bridger::u8> bytes = create_world(
+            name, static_cast<long long>(seed), cache_path,
+            static_cast<int>(game_type), static_cast<int>(difficulty),
+            hardcore == JNI_TRUE);
         if (bytes.size() > static_cast<std::size_t>(std::numeric_limits<jsize>::max())) {
             throw std::runtime_error("Generated world is too large to return to Android");
         }

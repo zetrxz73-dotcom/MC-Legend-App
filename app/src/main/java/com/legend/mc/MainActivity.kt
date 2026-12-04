@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
@@ -50,6 +52,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -507,19 +511,79 @@ private fun AssistantScreen() {
 private fun WorldScreen() {
     val context = LocalContext.current
     var showWorldCreator by rememberSaveable { mutableStateOf(false) }
+    var editingWorld by remember { mutableStateOf<WorldCreatorConfig?>(null) }
     var savedWorlds by remember { mutableStateOf(WorldStorage.loadAll(context)) }
+    var pendingExport by remember { mutableStateOf<WorldCreatorConfig?>(null) }
+    val exportScope = rememberCoroutineScope()
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { destination ->
+        val config = pendingExport
+        if (destination != null && config != null) {
+            exportScope.launch {
+                try {
+                    BridgerEngine(context).exportWorld(config, context.contentResolver, destination)
+                    Toast.makeText(context, "تم إنشاء ملف العالم وتصديره بنجاح", Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    Toast.makeText(context, "فشل تصدير العالم: ${error.message ?: "خطأ غير معروف"}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        pendingExport = null
+    }
+
+    fun requestWorldExport(config: WorldCreatorConfig) {
+        val stableConfig = if (config.seed.isBlank()) {
+            config.copy(seed = kotlin.random.Random.nextLong().toString())
+        } else {
+            config
+        }
+
+        if (!WorldStorage.save(context, stableConfig)) {
+            Toast.makeText(context, "تعذر حفظ بذرة العالم قبل التصدير", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        savedWorlds = WorldStorage.loadAll(context)
+
+        val safeName = stableConfig.name.trim()
+            .replace(Regex("[\\\\/:*?\\\"<>|]"), "_")
+            .ifBlank { "MineHub_World" }
+
+        pendingExport = stableConfig
+        exportLauncher.launch("$safeName.mcworld")
+    }
 
     if (showWorldCreator) {
         WorldCreatorScreen(
-            onBack = { showWorldCreator = false },
+            onBack = {
+                showWorldCreator = false
+                editingWorld = null
+            },
+            initialConfig = editingWorld,
             onCreate = { config ->
-                val saved = WorldStorage.save(context, config)
-                savedWorlds = WorldStorage.loadAll(context)
-                if (saved) {
-                    Toast.makeText(context, "تم حفظ إعدادات العالم", Toast.LENGTH_SHORT).show()
-                    showWorldCreator = false
+                val oldWorld = editingWorld
+                val nameConflict = oldWorld != null &&
+                    oldWorld.name != config.name &&
+                    savedWorlds.any { it.name == config.name }
+
+                if (nameConflict) {
+                    Toast.makeText(context, "يوجد عالم آخر بهذا الاسم، اختر اسمًا مختلفًا", Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(context, "تعذر حفظ إعدادات العالم", Toast.LENGTH_SHORT).show()
+                    val saved = WorldStorage.save(context, config)
+                    if (saved) {
+                        if (oldWorld != null && oldWorld.name != config.name) {
+                            WorldStorage.delete(context, oldWorld.name)
+                        }
+                        savedWorlds = WorldStorage.loadAll(context)
+                        Toast.makeText(context, "تم حفظ إعدادات العالم", Toast.LENGTH_SHORT).show()
+                        if (oldWorld == null) requestWorldExport(config)
+                        showWorldCreator = false
+                        editingWorld = null
+                    } else {
+                        Toast.makeText(context, "تعذر حفظ إعدادات العالم", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         )
@@ -878,6 +942,19 @@ private fun WorldScreen() {
                             fontSize = 12.sp
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = rememberSoundClick({ requestWorldExport(world) })
+                            ) {
+                                Text("تصدير .mcworld")
+                            }
+                            OutlinedButton(
+                                onClick = rememberSoundClick({
+                                    editingWorld = world
+                                    showWorldCreator = true
+                                })
+                            ) {
+                                Text("تعديل الإعداد")
+                            }
                             OutlinedButton(
                                 onClick = rememberSoundClick({
                                     val deleted = WorldStorage.delete(context, world.name)
