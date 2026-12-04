@@ -152,7 +152,7 @@ std::vector<bridger::u8> create_world(
 
     ScopedTempDirectory work(cache_directory);
     auto world_result = write_new_world(structure, options, state_nbt, work.path());
-    if (!world_result) throw std::runtime_error("Bridger failed to write the .mcworld archive");
+    if (!world_result) throw std::runtime_error("Bridger failed to write the .mcworld archive: " + world_result.error().describe());
 
     auto archive = std::move(world_result.value());
 
