@@ -142,12 +142,17 @@ std::vector<bridger::u8> create_world(
     const StateNbtFn state_nbt = [block_registry, mapping, targets, &target](u32 state_id)
         -> Result<std::span<const u8>> {
         const BlockState& state = block_registry->get(state_id);
-        const auto bedrock_index = mapping->find_bedrock(state.id(), std::span<const BedrockProperty>{});
-        if (!bedrock_index) {
+        const auto java_state = mapping->find_java_state(state);
+        if (!java_state) {
             return make_error(ErrorCode::InvalidArgument,
-                              "Block state is absent from the pinned Bedrock palette: " + state.id());
+                              "Block state is absent from the Java mapping: " + state.id());
         }
-        return targets->state_nbt(target, *bedrock_index, *mapping);
+        const BedrockStateIndex bedrock_index = mapping->map(*java_state).bedrock;
+        if (bedrock_index >= mapping->bedrock_state_count()) {
+            return make_error(ErrorCode::InvalidArgument,
+                              "Java mapping has an invalid Bedrock state: " + state.id());
+        }
+        return targets->state_nbt(target, bedrock_index, *mapping);
     };
 
     ScopedTempDirectory work(cache_directory);
