@@ -102,7 +102,7 @@ std::vector<bridger::u8> create_world(
     auto biome_registry = std::make_shared<BiomeRegistry>();
 
     const StateId air_id = kAirStateId;
-    const StateId bedrock_id = intern_state(block_registry, "minecraft:bedrock");
+    const StateId bedrock_id = intern_state(block_registry, "minecraft:bedrock[infiniburn_bit=0]");
     const StateId dirt_id = intern_state(block_registry, "minecraft:dirt");
     const StateId grass_id = intern_state(block_registry, "minecraft:grass_block");
     const StateId stone_id = intern_state(block_registry, "minecraft:stone");
