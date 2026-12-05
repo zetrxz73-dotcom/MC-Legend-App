@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -47,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -514,6 +516,7 @@ private fun WorldScreen() {
     var editingWorld by remember { mutableStateOf<WorldCreatorConfig?>(null) }
     var savedWorlds by remember { mutableStateOf(WorldStorage.loadAll(context)) }
     var pendingExport by remember { mutableStateOf<WorldCreatorConfig?>(null) }
+    var exportError by remember { mutableStateOf<String?>(null) }
     val exportScope = rememberCoroutineScope()
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -526,11 +529,33 @@ private fun WorldScreen() {
                     BridgerEngine(context).exportWorld(config, context.contentResolver, destination)
                     Toast.makeText(context, "تم إنشاء ملف العالم وتصديره بنجاح", Toast.LENGTH_LONG).show()
                 } catch (error: Exception) {
-                    Toast.makeText(context, "فشل تصدير العالم: ${error.message ?: "خطأ غير معروف"}", Toast.LENGTH_LONG).show()
+                    exportError = error.stackTraceToString()
                 }
             }
         }
         pendingExport = null
+    }
+
+    if (exportError != null) {
+        AlertDialog(
+            onDismissRequest = { exportError = null },
+            title = { Text("تفاصيل خطأ التصدير") },
+            text = {
+                SelectionContainer {
+                    Text(
+                        text = exportError ?: "",
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { exportError = null }
+                ) {
+                    Text("إغلاق")
+                }
+            }
+        )
     }
 
     fun requestWorldExport(config: WorldCreatorConfig) {
