@@ -27,7 +27,8 @@ class BridgerEngine(context: Context) {
         cacheDirectory: String,
         gameType: Int,
         difficulty: Int,
-        hardcore: Boolean
+        hardcore: Boolean,
+        worldType: String
     ): ByteArray
 
     fun createWorld(config: WorldCreatorConfig): ByteArray {
@@ -59,7 +60,8 @@ class BridgerEngine(context: Context) {
             appContext.cacheDir.absolutePath,
             gameType,
             difficulty,
-            config.hardcore
+            config.hardcore,
+            config.worldType
         )
     }
 

@@ -932,6 +932,21 @@ private fun WorldScreen() {
                 }
             }
 
+            if (selectedDetail == "challenge_5") {
+                Spacer(Modifier.height(12.dp))
+
+                Button(
+                    onClick = rememberSoundClick({
+                        requestWorldExport(
+                            ChallengeWorldGenerator.createBuildingChallengeConfig()
+                        )
+                    }),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("إنشاء عالم تحدي البناء")
+                }
+            }
+
             Spacer(Modifier.height(20.dp))
         }
         return

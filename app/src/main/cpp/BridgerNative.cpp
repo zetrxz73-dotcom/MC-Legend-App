@@ -74,7 +74,8 @@ bridger::StateId intern_state(const std::shared_ptr<bridger::BlockStateRegistry>
 std::vector<bridger::u8> create_world(
     const std::string& level_name, long long seed,
     const std::filesystem::path& cache_directory,
-    int game_type, int difficulty, bool hardcore) {
+    int game_type, int difficulty, bool hardcore,
+    const std::string& world_type) {
     using namespace bridger;
     using namespace bridger::formats::bedrock;
     using namespace bridger::translate;
@@ -110,14 +111,26 @@ std::vector<bridger::u8> create_world(
     SourceVersion source;
     source.edition = Edition::Bedrock;
     source.data_version = mapping->bedrock_block_version();
-    auto structure_result = Structure::create(block_registry, biome_registry, Extent{16, 1, 16}, source);
+    const bool building_challenge = world_type == "عالم البناء";
+    const i32 platform_size = building_challenge ? 64 : 16;
+
+    auto structure_result = Structure::create(
+        block_registry, biome_registry,
+        Extent{static_cast<u32>(platform_size), 1, static_cast<u32>(platform_size)},
+        source);
     if (!structure_result) throw std::runtime_error("Bridger could not allocate the starter structure");
     Structure structure = std::move(structure_result.value());
 
-    for (i32 z = 0; z < 16; ++z) {
-        for (i32 x = 0; x < 16; ++x) {
-            if (!structure.set_block({x, 0, z}, stone_id)) {
-                throw std::runtime_error("Bridger could not place the starter platform");
+    for (i32 z = 0; z < platform_size; ++z) {
+        for (i32 x = 0; x < platform_size; ++x) {
+            const bool border = x == 0 || z == 0 ||
+                                x == platform_size - 1 || z == platform_size - 1;
+            const StateId block_id = building_challenge
+                ? (border ? stone_id : grass_id)
+                : stone_id;
+
+            if (!structure.set_block({x, 0, z}, block_id)) {
+                throw std::runtime_error("Bridger could not place the world platform");
             }
         }
     }
@@ -128,7 +141,9 @@ std::vector<bridger::u8> create_world(
     options.level.game_type = game_type;
     options.level.difficulty = difficulty;
     options.level.random_seed = static_cast<i64>(seed);
-    options.level.spawn = {0, -59, 0};
+    options.level.spawn = building_challenge
+        ? BlockPos{platform_size / 2, -59, platform_size / 2}
+        : BlockPos{0, -59, 0};
     options.level.flat_world_layers = default_flat_world_layers();
     options.level.version = target.version;
     options.level.network_version = target.protocol;
@@ -178,14 +193,15 @@ extern "C" JNIEXPORT jbyteArray JNICALL
 Java_com_legend_mc_BridgerEngine_nativeCreateWorld(
     JNIEnv* env, jobject /*thiz*/, jstring world_name,
     jlong seed, jstring cache_directory,
-    jint game_type, jint difficulty, jboolean hardcore) {
+    jint game_type, jint difficulty, jboolean hardcore,
+    jstring world_type) {
     try {
         const std::string name = to_utf8(env, world_name);
         const std::filesystem::path cache_path(to_utf8(env, cache_directory));
         const std::vector<bridger::u8> bytes = create_world(
             name, static_cast<long long>(seed), cache_path,
             static_cast<int>(game_type), static_cast<int>(difficulty),
-            hardcore == JNI_TRUE);
+            hardcore == JNI_TRUE, to_utf8(env, world_type));
         if (bytes.size() > static_cast<std::size_t>(std::numeric_limits<jsize>::max())) {
             throw std::runtime_error("Generated world is too large to return to Android");
         }
