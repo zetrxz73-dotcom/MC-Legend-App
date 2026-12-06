@@ -932,21 +932,36 @@ private fun WorldScreen() {
                 }
             }
 
-            if (selectedDetail == "challenge_5") {
+            val challengeWorldConfig = when (selectedDetail) {
+                "challenge_1" -> ChallengeWorldGenerator.createSurvivalChallengeConfig()
+                "challenge_2" -> ChallengeWorldGenerator.createSkyChallengeConfig()
+                "challenge_3" -> ChallengeWorldGenerator.createVillagerChallengeConfig()
+                "challenge_4" -> ChallengeWorldGenerator.createCavesChallengeConfig()
+                "challenge_5" -> ChallengeWorldGenerator.createBuildingChallengeConfig()
+                else -> null
+            }
+
+            val challengeButtonText = when (selectedDetail) {
+                "challenge_1" -> "إنشاء عالم تحدي البقاء"
+                "challenge_2" -> "إنشاء عالم تحدي السماء"
+                "challenge_3" -> "إنشاء عالم تحدي القروي"
+                "challenge_4" -> "إنشاء عالم تحدي الكهوف"
+                "challenge_5" -> "إنشاء عالم تحدي البناء"
+                else -> null
+            }
+
+            if (challengeWorldConfig != null && challengeButtonText != null) {
                 Spacer(Modifier.height(12.dp))
 
                 Button(
                     onClick = rememberSoundClick({
-                        requestWorldExport(
-                            ChallengeWorldGenerator.createBuildingChallengeConfig()
-                        )
+                        requestWorldExport(challengeWorldConfig)
                     }),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("إنشاء عالم تحدي البناء")
+                    Text(challengeButtonText)
                 }
             }
-
             Spacer(Modifier.height(20.dp))
         }
         return

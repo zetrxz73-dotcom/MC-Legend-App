@@ -1,32 +1,75 @@
 package com.legend.mc
 
 /**
- * إعدادات عالم تحدي البناء في MineHub.
- *
- * يجهّز إعدادات عالم تحدي البناء ليمررها محرك Bridger إلى مولّد عوالم Bedrock.
+ * إعدادات إنشاء عوالم تحديات MineHub باستخدام محرك Bridger.
  */
 object ChallengeWorldGenerator {
 
+    const val SURVIVAL_CHALLENGE_ID = "survival"
+    const val SKY_CHALLENGE_ID = "sky"
+    const val VILLAGER_CHALLENGE_ID = "villager"
+    const val CAVES_CHALLENGE_ID = "caves"
     const val BUILD_CHALLENGE_ID = "building"
-    const val BUILD_CHALLENGE_NAME = "تحدي البناء"
 
-    /**
-     * ينشئ إعدادات العالم الأول لتحدي البناء.
-     *
-     * @param worldName الاسم الذي سيظهر داخل Minecraft.
-     * @param seed بذرة اختيارية؛ اتركها فارغة لاستخدام بذرة عشوائية.
-     */
-    fun createBuildingChallengeConfig(
-        worldName: String = "MineHub - تحدي البناء",
+    private fun createConfig(
+        worldName: String,
+        worldType: String,
+        gameMode: String = "Survival",
         seed: String = ""
     ): WorldCreatorConfig {
         return WorldCreatorConfig(
             name = worldName,
-            worldType = "عالم البناء",
+            worldType = worldType,
             difficulty = "عادي",
-            gameMode = "Creative",
+            gameMode = gameMode,
             seed = seed,
             hardcore = false
         )
     }
+
+    fun createSurvivalChallengeConfig(
+        worldName: String = "MineHub - تحدي البقاء",
+        seed: String = ""
+    ): WorldCreatorConfig = createConfig(
+        worldName = worldName,
+        worldType = "عالم البقاء",
+        seed = seed
+    )
+
+    fun createSkyChallengeConfig(
+        worldName: String = "MineHub - تحدي السماء",
+        seed: String = ""
+    ): WorldCreatorConfig = createConfig(
+        worldName = worldName,
+        worldType = "عالم السماء",
+        seed = seed
+    )
+
+    fun createVillagerChallengeConfig(
+        worldName: String = "MineHub - تحدي القروي",
+        seed: String = ""
+    ): WorldCreatorConfig = createConfig(
+        worldName = worldName,
+        worldType = "عالم القروي",
+        seed = seed
+    )
+
+    fun createCavesChallengeConfig(
+        worldName: String = "MineHub - تحدي الكهوف",
+        seed: String = ""
+    ): WorldCreatorConfig = createConfig(
+        worldName = worldName,
+        worldType = "عالم الكهوف",
+        seed = seed
+    )
+
+    fun createBuildingChallengeConfig(
+        worldName: String = "MineHub - تحدي البناء",
+        seed: String = ""
+    ): WorldCreatorConfig = createConfig(
+        worldName = worldName,
+        worldType = "عالم البناء",
+        gameMode = "Creative",
+        seed = seed
+    )
 }

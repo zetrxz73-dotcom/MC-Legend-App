@@ -102,37 +102,235 @@ std::vector<bridger::u8> create_world(
     auto block_registry = std::make_shared<BlockStateRegistry>();
     auto biome_registry = std::make_shared<BiomeRegistry>();
 
+
     const StateId air_id = kAirStateId;
     const StateId bedrock_id = intern_state(block_registry, "minecraft:bedrock");
     const StateId dirt_id = intern_state(block_registry, "minecraft:dirt");
     const StateId grass_id = intern_state(block_registry, "minecraft:grass_block");
     const StateId stone_id = intern_state(block_registry, "minecraft:stone");
+    const StateId log_id = intern_state(block_registry, "minecraft:oak_log");
+    const StateId leaves_id = intern_state(block_registry, "minecraft:oak_leaves");
+    const StateId planks_id = intern_state(block_registry, "minecraft:oak_planks");
+    const StateId glass_id = intern_state(block_registry, "minecraft:glass");
+    const StateId farmland_id = intern_state(block_registry, "minecraft:farmland");
+    const StateId wheat_id = intern_state(block_registry, "minecraft:wheat");
+    const StateId water_id = intern_state(block_registry, "minecraft:water");
+    const StateId torch_id = intern_state(block_registry, "minecraft:torch");
+    const StateId coal_ore_id = intern_state(block_registry, "minecraft:coal_ore");
+    const StateId iron_ore_id = intern_state(block_registry, "minecraft:iron_ore");
+    const StateId deepslate_id = intern_state(block_registry, "minecraft:deepslate");
 
-    SourceVersion source;
-    source.edition = Edition::Bedrock;
-    source.data_version = mapping->bedrock_block_version();
+    SourceVersion source_version;
+    source_version.edition = Edition::Bedrock;
+    source_version.data_version = mapping->bedrock_block_version();
+
     const bool building_challenge = world_type == "عالم البناء";
-    const i32 platform_size = building_challenge ? 64 : 16;
+    const bool survival_challenge = world_type == "عالم البقاء";
+    const bool sky_challenge = world_type == "عالم السماء";
+    const bool villager_challenge = world_type == "عالم القروي";
+    const bool caves_challenge = world_type == "عالم الكهوف";
+
+    if (!building_challenge && !survival_challenge && !sky_challenge &&
+        !villager_challenge && !caves_challenge) {
+        throw std::runtime_error("Unsupported MineHub challenge world type");
+    }
+
+    const u32 size_x = building_challenge ? 64 : (villager_challenge ? 48 : 32);
+    const u32 size_y = building_challenge ? 1 :
+                       (sky_challenge ? 64 : (caves_challenge ? 24 :
+                       (villager_challenge ? 16 : 16)));
+    const u32 size_z = size_x;
 
     auto structure_result = Structure::create(
-        block_registry, biome_registry,
-        Extent{static_cast<u32>(platform_size), 1, static_cast<u32>(platform_size)},
-        source);
-    if (!structure_result) throw std::runtime_error("Bridger could not allocate the starter structure");
+        block_registry, biome_registry, Extent{size_x, size_y, size_z}, source_version);
+    if (!structure_result) {
+        throw std::runtime_error("Bridger could not allocate the challenge terrain");
+    }
     Structure structure = std::move(structure_result.value());
 
-    for (i32 z = 0; z < platform_size; ++z) {
-        for (i32 x = 0; x < platform_size; ++x) {
-            const bool border = x == 0 || z == 0 ||
-                                x == platform_size - 1 || z == platform_size - 1;
-            const StateId block_id = building_challenge
-                ? (border ? stone_id : grass_id)
-                : stone_id;
+    auto put = [&](i32 x, i32 y, i32 z, StateId id) {
+        if (!structure.set_block({x, y, z}, id)) {
+            throw std::runtime_error("Bridger could not place a challenge block");
+        }
+    };
 
-            if (!structure.set_block({x, 0, z}, block_id)) {
-                throw std::runtime_error("Bridger could not place the world platform");
+    BlockPos spawn{16, -59, 16};
+    BlockPos origin{0, -64, 0};
+
+    if (building_challenge) {
+        origin = {0, -60, 0};
+        const i32 platform_size = 64;
+
+        for (i32 z = 0; z < platform_size; ++z) {
+            for (i32 x = 0; x < platform_size; ++x) {
+                const bool border = x == 0 || z == 0 ||
+                    x == platform_size - 1 || z == platform_size - 1;
+                put(x, 0, z, border ? stone_id : grass_id);
             }
         }
+
+        spawn = {32, -59, 32};
+    }
+
+    if (survival_challenge) {
+        for (i32 y = 0; y <= 8; ++y) {
+            const i32 radius = y == 0 ? 4 :
+                               (y == 1 ? 6 : (y <= 5 ? 10 :
+                               (y == 6 ? 11 : (y == 7 ? 12 : 13))));
+            for (i32 z = 0; z < 32; ++z) {
+                for (i32 x = 0; x < 32; ++x) {
+                    const i32 dx = x - 16;
+                    const i32 dz = z - 16;
+                    if (dx * dx + dz * dz > radius * radius) continue;
+
+                    const StateId block = y == 8 ? grass_id :
+                                          (y == 7 ? dirt_id : stone_id);
+                    put(x, y, z, block);
+                }
+            }
+        }
+
+        for (i32 y = 9; y <= 12; ++y) put(23, y, 16, log_id);
+
+        for (i32 y = 11; y <= 13; ++y) {
+            for (i32 z = 13; z <= 19; ++z) {
+                for (i32 x = 20; x <= 26; ++x) {
+                    const i32 dx = x - 23;
+                    const i32 dy = y - 12;
+                    const i32 dz = z - 16;
+                    if (dx * dx + dy * dy + dz * dz <= 9) {
+                        put(x, y, z, leaves_id);
+                    }
+                }
+            }
+        }
+
+        spawn = {12, -55, 16};
+    }
+
+    if (sky_challenge) {
+        for (i32 y = 44; y <= 51; ++y) {
+            const i32 radius = y <= 45 ? 4 :
+                               (y <= 47 ? 7 : (y <= 49 ? 10 :
+                               (y == 50 ? 11 : 12)));
+            for (i32 z = 0; z < 32; ++z) {
+                for (i32 x = 0; x < 32; ++x) {
+                    const i32 dx = x - 16;
+                    const i32 dz = z - 16;
+                    if (dx * dx + dz * dz > radius * radius) continue;
+
+                    const StateId block = y == 51 ? grass_id :
+                                          (y == 50 ? dirt_id : stone_id);
+                    put(x, y, z, block);
+                }
+            }
+        }
+
+        spawn = {16, -12, 16};
+    }
+
+    if (villager_challenge) {
+        for (i32 z = 0; z < 48; ++z) {
+            for (i32 x = 0; x < 48; ++x) {
+                put(x, 2, z, dirt_id);
+                put(x, 3, z, dirt_id);
+                put(x, 4, z, grass_id);
+            }
+        }
+
+        auto build_house = [&](i32 start_x, i32 start_z) {
+            for (i32 z = 0; z < 7; ++z) {
+                for (i32 x = 0; x < 7; ++x) {
+                    put(start_x + x, 5, start_z + z, planks_id);
+                }
+            }
+
+            for (i32 y = 6; y <= 8; ++y) {
+                for (i32 z = 0; z < 7; ++z) {
+                    for (i32 x = 0; x < 7; ++x) {
+                        const bool wall = x == 0 || x == 6 || z == 0 || z == 6;
+                        if (!wall) continue;
+
+                        if (z == 0 && x == 3 && y <= 7) continue;
+
+                        const bool corner = (x == 0 || x == 6) &&
+                                            (z == 0 || z == 6);
+                        const bool window = y == 7 &&
+                            ((z == 0 && (x == 1 || x == 5)) ||
+                             (z == 6 && (x == 1 || x == 5)));
+
+                        put(start_x + x, y, start_z + z,
+                            corner ? log_id : (window ? glass_id : planks_id));
+                    }
+                }
+            }
+
+            for (i32 z = 0; z < 7; ++z) {
+                for (i32 x = 0; x < 7; ++x) {
+                    put(start_x + x, 9, start_z + z, planks_id);
+                }
+            }
+        };
+
+        build_house(7, 7);
+        build_house(31, 7);
+        build_house(7, 31);
+        build_house(31, 31);
+
+        for (i32 z = 20; z <= 27; ++z) {
+            for (i32 x = 20; x <= 27; ++x) {
+                if (x == 23 && z == 23) {
+                    put(x, 5, z, water_id);
+                } else {
+                    put(x, 5, z, farmland_id);
+                    put(x, 6, z, wheat_id);
+                }
+            }
+        }
+
+        spawn = {24, -59, 16};
+    }
+
+    if (caves_challenge) {
+        for (i32 y = 0; y <= 13; ++y) {
+            for (i32 z = 0; z < 32; ++z) {
+                for (i32 x = 0; x < 32; ++x) {
+                    const i32 dx = x - 16;
+                    const i32 dy = y - 8;
+                    const i32 dz = z - 18;
+
+                    const bool chamber = dx * dx * 2 + dy * dy * 3 +
+                                         dz * dz <= 105;
+                    const bool entrance_tunnel =
+                        x >= 14 && x <= 18 && y >= 5 && y <= 9 && z <= 15;
+
+                    if (chamber || entrance_tunnel) continue;
+
+                    StateId block = stone_id;
+                    if ((x * 7 + z * 3 + y) % 41 == 0) {
+                        block = coal_ore_id;
+                    } else if ((x * 5 + z * 11 + y) % 67 == 0) {
+                        block = iron_ore_id;
+                    } else if (y <= 2) {
+                        block = deepslate_id;
+                    }
+
+                    put(x, y, z, block);
+                }
+            }
+        }
+
+        for (i32 z = 0; z < 32; ++z) {
+            for (i32 x = 0; x < 32; ++x) {
+                put(x, 14, z, dirt_id);
+                put(x, 15, z, grass_id);
+            }
+        }
+
+        put(10, 8, 16, torch_id);
+        put(21, 8, 20, torch_id);
+
+        spawn = {16, -48, 28};
     }
 
     NewWorldOptions options;
@@ -141,16 +339,15 @@ std::vector<bridger::u8> create_world(
     options.level.game_type = game_type;
     options.level.difficulty = difficulty;
     options.level.random_seed = static_cast<i64>(seed);
-    options.level.spawn = building_challenge
-        ? BlockPos{platform_size / 2, -59, platform_size / 2}
-        : BlockPos{0, -59, 0};
+    options.level.spawn = spawn;
     options.level.flat_world_layers = default_flat_world_layers();
     options.level.version = target.version;
     options.level.network_version = target.protocol;
     options.level.storage_version = target.storage_version;
-    options.origin = {0, -60, 0};
+    options.origin = origin;
     options.flat_layers = {{bedrock_id, 1}, {dirt_id, 2}, {grass_id, 1}};
     options.air_state = air_id;
+    options.air_replaces = !building_challenge;
     options.chunk_version = static_cast<u8>(target.chunk_version);
     options.default_biome = 1;
 
