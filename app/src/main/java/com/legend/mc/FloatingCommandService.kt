@@ -159,7 +159,7 @@ class FloatingCommandService : Service() {
         }
 
         val title = TextView(this).apply {
-            text = "MC LEGEND • الأوامر"
+            text = "MineHub • الأوامر"
             textSize = 17f
             setTextColor(0xFFFFC857.toInt())
             typeface = Typeface.DEFAULT_BOLD
@@ -366,7 +366,7 @@ class FloatingCommandService : Service() {
         )
 
         return builder
-            .setContentTitle("MC LEGEND")
+            .setContentTitle("MineHub")
             .setContentText("الدائرة العائمة للأوامر تعمل")
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
             .addAction(android.R.drawable.ic_media_pause, "إيقاف", stopPendingIntent)

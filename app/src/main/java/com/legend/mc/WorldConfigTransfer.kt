@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Import/export for MC LEGEND world SETTINGS.
+ * Import/export for MineHub world SETTINGS.
  *
  * Important: this transfers configuration only. It does not create or import
  * a playable Minecraft Bedrock .mcworld file.
@@ -48,7 +48,7 @@ object WorldConfigTransfer {
         return try {
             val root = JSONObject(json)
             require(root.optString("format") == "mc-legend-world-settings") {
-                "ملف غير تابع لإعدادات عوالم MC LEGEND"
+                "ملف غير تابع لإعدادات عوالم MineHub"
             }
             require(root.optInt("version", -1) == FORMAT_VERSION) {
                 "إصدار ملف الإعدادات غير مدعوم"

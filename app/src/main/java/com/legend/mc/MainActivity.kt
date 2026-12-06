@@ -179,7 +179,7 @@ private fun Header(subtitle: String) {
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "MC LEGEND",
+            text = "MineHub",
             color = Gold,
             fontSize = 29.sp,
             fontWeight = FontWeight.Black,
@@ -322,7 +322,7 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
         item {
             Spacer(Modifier.height(20.dp))
             Text(
-                "MC LEGEND • اصنع أسطورتك",
+                "MineHub • اصنع أسطورتك",
                 color = GrayText,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -447,7 +447,7 @@ private fun AssistantScreen() {
         ) {
             Column(Modifier.padding(18.dp)) {
                 Text(
-                    "✦ مساعد MC LEGEND",
+                    "✦ مساعد MineHub",
                     color = Gold,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
@@ -1072,7 +1072,7 @@ private fun MoreScreen() {
                 .verticalScroll(rememberScrollState())
                 .padding(18.dp)
         ) {
-            Header("المزيد من MC LEGEND")
+            Header("المزيد من MineHub")
 
             SectionTitle("القرويون والتجارة")
 
@@ -1237,7 +1237,7 @@ private fun MoreScreen() {
                                 context.startActivity(intent)
                                 Toast.makeText(
                                     context,
-                                    "امنح MC LEGEND إذن الظهور فوق التطبيقات، ثم ارجع واضغط تشغيل مرة أخرى.",
+                                    "امنح MineHub إذن الظهور فوق التطبيقات، ثم ارجع واضغط تشغيل مرة أخرى.",
                                     Toast.LENGTH_LONG
                                 ).show()
                             } else {
@@ -1285,7 +1285,7 @@ private fun MoreScreen() {
             Spacer(Modifier.height(20.dp))
 
             Text(
-                "MC LEGEND",
+                "MineHub",
                 color = Gold,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black,

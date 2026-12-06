@@ -85,7 +85,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(18.dp))
 
         Text(
-            "MC LEGEND",
+            "MineHub",
             color = gold,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
@@ -331,7 +331,7 @@ private fun VillagerGuideScreen(
         Spacer(Modifier.height(18.dp))
 
         Text(
-            "MC LEGEND",
+            "MineHub",
             color = gold,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
@@ -589,7 +589,7 @@ fun SmithTradeScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(20.dp))
 
         Text(
-            "MC LEGEND",
+            "MineHub",
             color = Color(0xFFFFC857),
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,

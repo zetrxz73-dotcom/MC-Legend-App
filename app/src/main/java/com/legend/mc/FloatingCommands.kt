@@ -216,7 +216,7 @@ internal object FloatingCommands {
         "إرسال رسالة للاعب" to "/msg Player مرحباً",
         "إظهار عنوان" to "/title @s title LEGEND",
         "إظهار عنوان فرعي" to "/title @s subtitle Welcome",
-        "إظهار شريط الحالة" to "/title @s actionbar MC LEGEND",
+        "إظهار شريط الحالة" to "/title @s actionbar MineHub",
         "مسح العنوان" to "/title @s clear",
         "تشغيل صوت المستوى" to "/playsound random.levelup @s",
         "إيقاف جميع الأصوات" to "/stopsound @s",
