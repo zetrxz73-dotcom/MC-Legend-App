@@ -787,6 +787,9 @@ private fun WorldScreen() {
     var selectedDifficulty by rememberSaveable {
         mutableStateOf("عادي")
     }
+    var selectedHubSection by rememberSaveable {
+        mutableStateOf("worlds")
+    }
 
     val challengeIndex = selectedDetail
         .removePrefix("challenge_")
@@ -940,7 +943,69 @@ private fun WorldScreen() {
             .verticalScroll(rememberScrollState())
             .padding(18.dp)
     ) {
-        Header("العوالم والتحديات")
+        Header("WORLD HUB")
+        Text(
+            "مركز عوالمك ومغامراتك في Minecraft Bedrock",
+            color = GrayText,
+            fontSize = 13.sp
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = CardColor),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    "🌍 عالمك يبدأ من هنا",
+                    color = Gold,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "استكشف العوالم، تابع إعداداتك، واختر تحديك القادم.",
+                    color = WhiteText,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedButton(
+                onClick = rememberSoundClick({ selectedHubSection = "worlds" }),
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (selectedHubSection == "worlds") Emerald else Color.Transparent,
+                    contentColor = if (selectedHubSection == "worlds") Color.Black else WhiteText
+                )
+            ) { Text("استكشاف") }
+
+            OutlinedButton(
+                onClick = rememberSoundClick({ selectedHubSection = "saved" }),
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (selectedHubSection == "saved") Emerald else Color.Transparent,
+                    contentColor = if (selectedHubSection == "saved") Color.Black else WhiteText
+                )
+            ) { Text("عوالمي") }
+
+            OutlinedButton(
+                onClick = rememberSoundClick({ selectedHubSection = "challenges" }),
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (selectedHubSection == "challenges") Emerald else Color.Transparent,
+                    contentColor = if (selectedHubSection == "challenges") Color.Black else WhiteText
+                )
+            ) { Text("التحديات") }
+        }
 
         Button(
             onClick = rememberSoundClick({ showWorldCreator = true }),
@@ -950,6 +1015,20 @@ private fun WorldScreen() {
             Text("＋ إنشاء عالم جديد", color = Color.Black, fontWeight = FontWeight.Bold)
         }
 
+        if (selectedHubSection == "worlds" || selectedHubSection.isEmpty()) {
+            SectionTitle("استكشاف العوالم")
+            worlds.forEachIndexed { index, world ->
+                FeatureCard(world.first, world.second, world.third) {
+                    selectedDetail = when (index) {
+                        0 -> "islands"
+                        1 -> "kingdoms"
+                        else -> "forest"
+                    }
+                }
+            }
+        }
+
+        if (selectedHubSection == "saved" || selectedHubSection.isEmpty()) {
         if (savedWorlds.isNotEmpty()) {
             SectionTitle("إعدادات العوالم المحفوظة")
             savedWorlds.forEach { world ->
@@ -993,8 +1072,17 @@ private fun WorldScreen() {
                     }
                 }
             }
+        } else {
+            SectionTitle("عوالمي المحفوظة")
+            Text(
+                "لا توجد عوالم محفوظة بعد. اضغط على إنشاء عالم جديد للبدء.",
+                color = GrayText,
+                fontSize = 13.sp
+            )
+        }
         }
 
+        if (selectedHubSection.isEmpty() || selectedHubSection == "challenges") {
         Text(
             "تحديك المقترح",
             color = Gold,
@@ -1023,18 +1111,6 @@ private fun WorldScreen() {
             }
         }
 
-        SectionTitle("أفكار جاهزة للعوالم")
-
-        worlds.forEachIndexed { index, world ->
-            FeatureCard(world.first, world.second, world.third) {
-                selectedDetail = when (index) {
-                    0 -> "islands"
-                    1 -> "kingdoms"
-                    else -> "forest"
-                }
-            }
-        }
-
         SectionTitle("تحديات إضافية")
 
         challenges.forEachIndexed { index, challenge ->
@@ -1042,6 +1118,7 @@ private fun WorldScreen() {
                 chosenChallenge = challenge
                 selectedDetail = "challenge_${index + 1}"
             }
+        }
         }
 
         Spacer(Modifier.height(16.dp))
