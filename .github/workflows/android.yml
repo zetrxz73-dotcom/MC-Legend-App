@@ -70,6 +70,31 @@ jobs:
             --bridger-root app/src/main/cpp/bridger \
             --output app/src/main/cpp/generated
 
+      - name: Inspect Filament matc tool (diagnostic only)
+        continue-on-error: true
+        run: |
+          set -eu
+          ARCHIVE="$RUNNER_TEMP/filament-v1.56.0-linux.tgz"
+          curl -fL --retry 3 \
+            "https://github.com/google/filament/releases/download/v1.56.0/filament-v1.56.0-linux.tgz" \
+            -o "$ARCHIVE"
+
+          MATC_PATH="$(tar -tzf "$ARCHIVE" | grep -E '(^|/)matc$' | head -n 1 || true)"
+
+          if [ -z "$MATC_PATH" ]; then
+            echo "::warning::matc was not found in the Filament archive."
+            exit 0
+          fi
+
+          echo "Found matc at: $MATC_PATH"
+          mkdir -p "$RUNNER_TEMP/filament-tools"
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/filament-tools" "$MATC_PATH"
+
+          MATC="$RUNNER_TEMP/filament-tools/$MATC_PATH"
+          chmod +x "$MATC"
+          "$MATC" --version || true
+          ldd "$MATC" || true
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
