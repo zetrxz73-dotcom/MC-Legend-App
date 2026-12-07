@@ -70,8 +70,7 @@ jobs:
             --bridger-root app/src/main/cpp/bridger \
             --output app/src/main/cpp/generated
 
-      - name: Inspect Filament matc tool (diagnostic only)
-        continue-on-error: true
+      - name: Compile Filament skin material
         run: |
           set -eu
           ARCHIVE="$RUNNER_TEMP/filament-v1.56.0-linux.tgz"
@@ -82,8 +81,8 @@ jobs:
           MATC_PATH="$(tar -tzf "$ARCHIVE" | grep -E '(^|/)matc$' | head -n 1 || true)"
 
           if [ -z "$MATC_PATH" ]; then
-            echo "::warning::matc was not found in the Filament archive."
-            exit 0
+            echo "::error::matc was not found in the Filament archive."
+            exit 1
           fi
 
           echo "Found matc at: $MATC_PATH"
@@ -92,8 +91,16 @@ jobs:
 
           MATC="$RUNNER_TEMP/filament-tools/$MATC_PATH"
           chmod +x "$MATC"
-          "$MATC" --version || true
-          ldd "$MATC" || true
+          "$MATC" --version
+          ldd "$MATC"
+
+          mkdir -p app/src/main/assets/filament
+          "$MATC" -p mobile -a opengl \
+            -o app/src/main/assets/filament/skin.filamat \
+            app/src/main/filament/skin.mat
+
+          test -s app/src/main/assets/filament/skin.filamat
+          echo "Skin material compiled successfully."
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

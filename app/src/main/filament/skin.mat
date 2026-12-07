@@ -1,0 +1,19 @@
+material {
+    name : "MineHub Skin",
+    parameters : [
+        {
+            type : sampler2d,
+            name : skinTexture
+        }
+    ],
+    requires : [ uv0 ],
+    shadingModel : unlit,
+    blending : transparent
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = texture(materialParams_skinTexture, getUV0());
+    }
+}
