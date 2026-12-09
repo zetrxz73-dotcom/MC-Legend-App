@@ -4,7 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.opengl.Matrix
 import android.view.Choreographer
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.Surface
 import android.view.SurfaceView
 import androidx.compose.runtime.Composable
@@ -98,10 +101,19 @@ private class FilamentSkinSurfaceView(
     private val vertexBuffers = mutableListOf<VertexBuffer>()
     private val indexBuffers = mutableListOf<IndexBuffer>()
     private val characterEntities = mutableListOf<Int>()
+    private val entityPartNames = mutableMapOf<Int, String>()
     private val sceneEntities = mutableSetOf<Int>()
 
     private val rotationMatrix = FloatArray(16)
     private var rotationY = 0f
+    private val pickHandler = Handler(Looper.getMainLooper())
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+    private var touchDownX = 0f
+    private var touchDownY = 0f
+    private var touchMoved = false
+    private var selectedPartName: String? = null
+
     private var lastTouchX = 0f
     private var released = false
 
@@ -134,6 +146,9 @@ private class FilamentSkinSurfaceView(
 
             filamentView.camera = camera
             filamentView.scene = scene
+
+            // Include transparent outer skin layers in picking.
+            filamentView.setTransparentPickingEnabled(true)
 
             loadSkinMaterial(initialBitmap)
             createCharacter()
@@ -201,6 +216,7 @@ private class FilamentSkinSurfaceView(
     private fun createCharacter() {
         // Head: 64x64 skin UV origin (0, 0).
         createCuboid(
+            partName = "head",
             width = 0.8f, height = 0.8f, depth = 0.8f,
             x = 0f, y = 2.2f, z = 0f,
             uvX = 0, uvY = 0
@@ -208,6 +224,7 @@ private class FilamentSkinSurfaceView(
 
         // Outer head layer (Hat): slightly enlarged geometry.
         createCuboid(
+            partName = "hat",
             width = 0.86f, height = 0.86f, depth = 0.86f,
             x = 0f, y = 2.2f, z = 0f,
             uvX = 32, uvY = 0,
@@ -218,6 +235,7 @@ private class FilamentSkinSurfaceView(
 
         // Body: UV origin (16, 16).
         createCuboid(
+            partName = "body",
             width = 0.8f, height = 1.2f, depth = 0.4f,
             x = 0f, y = 1.2f, z = 0f,
             uvX = 16, uvY = 16
@@ -225,6 +243,7 @@ private class FilamentSkinSurfaceView(
 
         // Outer body layer (Jacket).
         createCuboid(
+            partName = "jacket",
             width = 0.86f, height = 1.26f, depth = 0.46f,
             x = 0f, y = 1.2f, z = 0f,
             uvX = 16, uvY = 32,
@@ -238,6 +257,7 @@ private class FilamentSkinSurfaceView(
 
         // Character's right arm.
         createCuboid(
+            partName = "right_arm",
             width = armWidth, height = 1.2f, depth = 0.4f,
             x = -armOffset, y = 1.2f, z = 0f,
             uvX = 40, uvY = 16
@@ -245,6 +265,7 @@ private class FilamentSkinSurfaceView(
 
         // Character's left arm.
         createCuboid(
+            partName = "left_arm",
             width = armWidth, height = 1.2f, depth = 0.4f,
             x = armOffset, y = 1.2f, z = 0f,
             uvX = 32, uvY = 48
@@ -252,6 +273,7 @@ private class FilamentSkinSurfaceView(
 
         // Outer right sleeve.
         createCuboid(
+            partName = "right_sleeve",
             width = armWidth + 0.06f,
             height = 1.26f,
             depth = 0.46f,
@@ -264,6 +286,7 @@ private class FilamentSkinSurfaceView(
 
         // Outer left sleeve.
         createCuboid(
+            partName = "left_sleeve",
             width = armWidth + 0.06f,
             height = 1.26f,
             depth = 0.46f,
@@ -276,6 +299,7 @@ private class FilamentSkinSurfaceView(
 
         // Character's right leg.
         createCuboid(
+            partName = "right_leg",
             width = 0.4f, height = 1.2f, depth = 0.4f,
             x = -0.2f, y = 0f, z = 0f,
             uvX = 0, uvY = 16
@@ -283,6 +307,7 @@ private class FilamentSkinSurfaceView(
 
         // Character's left leg.
         createCuboid(
+            partName = "left_leg",
             width = 0.4f, height = 1.2f, depth = 0.4f,
             x = 0.2f, y = 0f, z = 0f,
             uvX = 16, uvY = 48
@@ -290,6 +315,7 @@ private class FilamentSkinSurfaceView(
 
         // Outer right pants layer.
         createCuboid(
+            partName = "right_pants",
             width = 0.46f, height = 1.26f, depth = 0.46f,
             x = -0.2f, y = 0f, z = 0f,
             uvX = 0, uvY = 32,
@@ -300,6 +326,7 @@ private class FilamentSkinSurfaceView(
 
         // Outer left pants layer.
         createCuboid(
+            partName = "left_pants",
             width = 0.46f, height = 1.26f, depth = 0.46f,
             x = 0.2f, y = 0f, z = 0f,
             uvX = 0, uvY = 48,
@@ -310,6 +337,7 @@ private class FilamentSkinSurfaceView(
     }
 
     private fun createCuboid(
+        partName: String,
         width: Float,
         height: Float,
         depth: Float,
@@ -486,6 +514,7 @@ private class FilamentSkinSurfaceView(
         indexBuffer.setBuffer(engine, indices)
 
         val entity = EntityManager.get().create()
+        entityPartNames[entity] = partName
         characterEntities.add(entity)
 
         val localTransform = FloatArray(16)
@@ -546,39 +575,81 @@ private class FilamentSkinSurfaceView(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 lastTouchX = event.x
+                touchDownX = event.x
+                touchDownY = event.y
+                touchMoved = false
                 return true
             }
 
             MotionEvent.ACTION_MOVE -> {
-                val delta = event.x - lastTouchX
+                val dx = event.x - touchDownX
+                val dy = event.y - touchDownY
+
+                if (!touchMoved &&
+                    dx * dx + dy * dy > touchSlop * touchSlop
+                ) {
+                    touchMoved = true
+                }
+
+                if (touchMoved) {
+                    val delta = event.x - lastTouchX
+                    rotationY += delta * 0.6f
+
+                    Matrix.setRotateM(
+                        rotationMatrix,
+                        0,
+                        rotationY,
+                        0f,
+                        1f,
+                        0f
+                    )
+
+                    transformManager.setTransform(
+                        rootTransform,
+                        rotationMatrix
+                    )
+                }
+
                 lastTouchX = event.x
-
-                rotationY += delta * 0.6f
-
-                Matrix.setRotateM(
-                    rotationMatrix,
-                    0,
-                    rotationY,
-                    0f,
-                    1f,
-                    0f
-                )
-
-                transformManager.setTransform(
-                    rootTransform,
-                    rotationMatrix
-                )
                 return true
             }
 
-            MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_UP -> {
+                if (!touchMoved) {
+                    pickPart(event.x, event.y)
+                }
                 performClick()
                 return true
             }
-        }
 
+            MotionEvent.ACTION_CANCEL -> {
+                touchMoved = false
+                return true
+            }
+        }
         return true
+    }
+
+    private fun pickPart(touchX: Float, touchY: Float) {
+        if (released || width <= 0 || height <= 0) return
+
+        val x = touchX.toInt().coerceIn(0, width - 1)
+        val y = (height - 1 - touchY.toInt()).coerceIn(0, height - 1)
+
+        filamentView.pick(
+            x,
+            y,
+            pickHandler,
+            FilamentView.OnPickCallback { result ->
+                if (!released) {
+                    selectedPartName = entityPartNames[result.renderable]
+                    android.util.Log.d(
+                        "Skin3DPreview",
+                        "Selected part: ${selectedPartName ?: "none"}"
+                    )
+                }
+            }
+        )
     }
 
     override fun performClick(): Boolean {
@@ -736,6 +807,7 @@ private class FilamentSkinSurfaceView(
             }
         }
         characterEntities.clear()
+        entityPartNames.clear()
         sceneEntities.clear()
 
         if (rootEntityCreated) {
