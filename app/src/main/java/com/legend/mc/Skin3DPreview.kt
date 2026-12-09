@@ -661,7 +661,8 @@ private class FilamentSkinSurfaceView(
             45.0,
             aspect,
             0.1,
-            50.0
+            50.0,
+            Camera.Fov.VERTICAL
         )
 
         camera.lookAt(
