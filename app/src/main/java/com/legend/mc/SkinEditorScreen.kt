@@ -80,6 +80,7 @@ internal fun SkinEditorScreen() {
     )
 
     var selectedColor by remember { mutableStateOf(Color.Black) }
+    var drawMode by remember { mutableStateOf(true) }
     var eraser by remember { mutableStateOf(false) }
     var mirror by remember { mutableStateOf(false) }
 
@@ -343,11 +344,39 @@ internal fun SkinEditorScreen() {
             fontSize = 16.sp
         )
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = rememberSoundClick({ drawMode = true }),
+                modifier = Modifier.weight(1f),
+                enabled = !drawMode
+            ) {
+                Text("🎨 وضع الرسم")
+            }
+            OutlinedButton(
+                onClick = rememberSoundClick({ drawMode = false }),
+                modifier = Modifier.weight(1f),
+                enabled = drawMode
+            ) {
+                Text("🔄 وضع التدوير")
+            }
+        }
+
         Skin3DPreview(
             bitmap = previewBitmap,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(320.dp)
+                .height(320.dp),
+            drawMode = drawMode,
+            onStrokeStart = { saveUndo() },
+            onPixelPaint = { x, y ->
+                val color = if (eraser) Color.Transparent else selectedColor
+                pixels[y * 64 + x] = color
+                if (mirror) pixels[y * 64 + (63 - x)] = color
+            },
+            onStrokeEnd = { saveDraft() }
         )
 
         Text("لوحة الألوان", color = Color.White, fontSize = 16.sp)
