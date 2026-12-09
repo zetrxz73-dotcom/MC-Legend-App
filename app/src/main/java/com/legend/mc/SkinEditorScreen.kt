@@ -318,6 +318,38 @@ internal fun SkinEditorScreen() {
             }
         }
 
+
+        val previewPixels = pixels.toList()
+        val previewBitmap = remember(previewPixels) {
+            Bitmap.createBitmap(
+                previewPixels.map { it.toArgb() }.toIntArray(),
+                64,
+                64,
+                Bitmap.Config.ARGB_8888
+            )
+        }
+
+        DisposableEffect(previewBitmap) {
+            onDispose {
+                if (!previewBitmap.isRecycled) {
+                    previewBitmap.recycle()
+                }
+            }
+        }
+
+        Text(
+            "معاينة السكن ثلاثية الأبعاد",
+            color = Color.White,
+            fontSize = 16.sp
+        )
+
+        Skin3DPreview(
+            bitmap = previewBitmap,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(320.dp)
+        )
+
         Text("لوحة الألوان", color = Color.White, fontSize = 16.sp)
 
         for (row in 0 until 2) {
