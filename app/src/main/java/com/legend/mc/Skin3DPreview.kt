@@ -279,6 +279,7 @@ private class FilamentSkinSurfaceView(
     private var released = false
 
     init {
+        android.util.Log.d("Skin3DPreview", "Initializing Filament")
         try {
             engine = Engine.create()
             engineCreated = true
@@ -313,17 +314,20 @@ private class FilamentSkinSurfaceView(
 
             loadSkinMaterial(initialBitmap)
             createCharacter()
+            android.util.Log.d("Skin3DPreview", "Character created")
 
             uiHelper.setRenderCallback(this)
             uiHelperAttachAttempted = true
             uiHelper.attachTo(this)
         } catch (error: Throwable) {
+            android.util.Log.e("Skin3DPreview", "Filament initialization failed", error)
             releaseFilament()
             throw error
         }
     }
 
     private fun loadSkinMaterial(bitmap: Bitmap) {
+        android.util.Log.d("Skin3DPreview", "Loading skin material")
         val bytes = context.assets.open(
             "filament/skin.filamat"
         ).use { it.readBytes() }
@@ -372,6 +376,8 @@ private class FilamentSkinSurfaceView(
             createdTexture,
             TextureSampler()
         )
+
+        android.util.Log.d("Skin3DPreview", "Skin material and texture loaded")
     }
 
     private fun createCharacter() {
@@ -912,6 +918,7 @@ private class FilamentSkinSurfaceView(
 
     override fun onNativeWindowChanged(surface: Surface) {
         if (released) return
+        android.util.Log.d("Skin3DPreview", "Native surface changed")
 
         swapChain?.let { engine.destroySwapChain(it) }
         swapChain = null
@@ -920,6 +927,7 @@ private class FilamentSkinSurfaceView(
             surface,
             uiHelper.swapChainFlags
         )
+        android.util.Log.d("Skin3DPreview", "SwapChain created")
     }
 
     override fun onDetachedFromSurface() {
@@ -932,6 +940,7 @@ private class FilamentSkinSurfaceView(
 
     override fun onResized(width: Int, height: Int) {
         if (released || width <= 0 || height <= 0) return
+        android.util.Log.d("Skin3DPreview", "Surface resized: ${width}x${height}")
 
         val aspect = width.toDouble() / height.toDouble()
 
@@ -960,6 +969,7 @@ private class FilamentSkinSurfaceView(
     private fun releaseFilament() {
         if (released) return
         released = true
+        android.util.Log.d("Skin3DPreview", "Releasing Filament resources")
 
         var cleanupFailure: Throwable? = null
 

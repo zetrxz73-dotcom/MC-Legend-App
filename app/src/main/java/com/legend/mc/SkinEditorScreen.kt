@@ -9,11 +9,8 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -22,9 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -120,21 +114,6 @@ internal fun SkinEditorScreen() {
         }
     }
 
-    fun paintAt(position: Offset, width: Float, height: Float) {
-        if (width <= 0f || height <= 0f) return
-
-        val column = (position.x / width * 64).toInt().coerceIn(0, 63)
-        val row = (position.y / height * 64).toInt().coerceIn(0, 63)
-        val color = if (eraser) Color.Transparent else selectedColor
-
-        pixels[row * 64 + column] = color
-
-        if (mirror) {
-            val oppositeColumn = 63 - column
-            pixels[row * 64 + oppositeColumn] = color
-        }
-    }
-
     fun correctSymmetry() {
         saveUndo()
         for (row in 0 until 64) {
@@ -216,109 +195,6 @@ internal fun SkinEditorScreen() {
             color = Color(0xFFFFC857),
             fontSize = 23.sp
         )
-
-        Text(
-            "لوحة رسم 64 × 64 بكسل",
-            color = Color.LightGray,
-            fontSize = 14.sp
-        )
-
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .background(Color(0xFF202A25))
-                .pointerInput(eraser, selectedColor, mirror) {
-                    detectTapGestures { position ->
-                        saveUndo()
-                        paintAt(
-                            position,
-                            size.width.toFloat(),
-                            size.height.toFloat()
-                        )
-                        saveDraft()
-                    }
-                }
-                .pointerInput(eraser, selectedColor, mirror) {
-                    var touched = false
-                    detectDragGestures(
-                        onDragStart = { position ->
-                            touched = true
-                            saveUndo()
-                            paintAt(
-                                position,
-                                size.width.toFloat(),
-                                size.height.toFloat()
-                            )
-                        },
-                        onDrag = { change, _ ->
-                            paintAt(
-                                change.position,
-                                size.width.toFloat(),
-                                size.height.toFloat()
-                            )
-                        },
-                        onDragEnd = {
-                            touched = false
-                            saveDraft()
-                        },
-                        onDragCancel = {
-                            touched = false
-                            saveDraft()
-                        }
-                    )
-                }
-        ) {
-            val cellWidth = size.width / 64f
-            val cellHeight = size.height / 64f
-
-            for (row in 0 until 64) {
-                for (column in 0 until 64) {
-                    val index = row * 64 + column
-                    val color = pixels[index]
-
-                    if (color.alpha > 0f) {
-                        drawRect(
-                            color = color,
-                            topLeft = Offset(
-                                column * cellWidth,
-                                row * cellHeight
-                            ),
-                            size = Size(cellWidth, cellHeight)
-                        )
-                    } else if ((row + column) % 2 == 0) {
-                        drawRect(
-                            color = Color(0xFF29362F),
-                            topLeft = Offset(
-                                column * cellWidth,
-                                row * cellHeight
-                            ),
-                            size = Size(cellWidth, cellHeight)
-                        )
-                    }
-                }
-            }
-
-            for (i in 0..64) {
-                val x = i * cellWidth
-                val y = i * cellHeight
-
-                drawLine(
-                    color = Color(0x553F5147),
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = 0.5f
-                )
-
-                drawLine(
-                    color = Color(0x553F5147),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 0.5f
-                )
-            }
-        }
-
 
         val previewPixels = pixels.toList()
         val previewBitmap = remember(previewPixels) {
