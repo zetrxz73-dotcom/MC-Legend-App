@@ -110,6 +110,17 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Verify Filament material inside Debug APK
+        run: |
+          set -eu
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          ENTRY="assets/filament/skin.filamat"
+          test -s "$APK"
+          unzip -p "$APK" "$ENTRY" > "$RUNNER_TEMP/skin.filamat"
+          test -s "$RUNNER_TEMP/skin.filamat"
+          SIZE="$(wc -c < "$RUNNER_TEMP/skin.filamat")"
+          echo "Verified Filament material inside APK: ${SIZE} bytes"
+
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
