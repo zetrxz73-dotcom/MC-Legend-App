@@ -2,6 +2,7 @@ package com.legend.mc
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.content.ContentValues
 import android.os.Build
 import android.provider.MediaStore
@@ -36,8 +37,29 @@ internal fun SkinEditorScreen() {
                 ?.split(",")
                 ?.mapNotNull { it.toIntOrNull() }
 
-            if (savedPixels?.size == 64 * 64) {
-                savedPixels.forEach { add(Color(it)) }
+            val initialPixels = if (
+                savedPixels?.size == 64 * 64 &&
+                savedPixels.any { ((it ushr 24) and 0xFF) != 0 }
+            ) {
+                savedPixels
+            } else {
+                runCatching {
+                    context.assets.open("skins/01_emerald_knight.png").use { stream ->
+                        BitmapFactory.decodeStream(stream)?.let { bitmap ->
+                            try {
+                                IntArray(64 * 64).also {
+                                    bitmap.getPixels(it, 0, 64, 0, 0, 64, 64)
+                                }.toList()
+                            } finally {
+                                bitmap.recycle()
+                            }
+                        }
+                    }
+                }.getOrNull()
+            }
+
+            if (initialPixels?.size == 64 * 64) {
+                initialPixels.forEach { add(Color(it)) }
             } else {
                 repeat(64 * 64) { add(Color.Transparent) }
             }
