@@ -8,7 +8,7 @@ material {
     ],
     requires : [ uv0 ],
     shadingModel : unlit,
-    blending : transparent
+    blending : opaque
 }
 
 fragment {
