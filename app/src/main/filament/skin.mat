@@ -14,6 +14,6 @@ material {
 fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
-        material.baseColor = texture(materialParams_skinTexture, getUV0());
+        material.baseColor = float4(texture(materialParams_skinTexture, getUV0()).rgb, 1.0);
     }
 }
