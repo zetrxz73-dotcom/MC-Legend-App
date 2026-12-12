@@ -374,7 +374,11 @@ private class FilamentSkinSurfaceView(
         createdInstance.setParameter(
             "skinTexture",
             createdTexture,
-            TextureSampler()
+            TextureSampler(
+                TextureSampler.MinFilter.NEAREST,
+                TextureSampler.MagFilter.NEAREST,
+                TextureSampler.WrapMode.CLAMP_TO_EDGE
+            )
         )
 
         android.util.Log.d("Skin3DPreview", "Skin material and texture loaded")
