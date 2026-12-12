@@ -8,12 +8,12 @@ material {
     ],
     requires : [ uv0 ],
     shadingModel : unlit,
-    blending : opaque
+    blending : transparent
 }
 
 fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
-        material.baseColor = float4(texture(materialParams_skinTexture, getUV0()).rgb, 1.0);
+        material.baseColor = texture(materialParams_skinTexture, getUV0());
     }
 }
