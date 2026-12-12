@@ -33,7 +33,7 @@ internal fun SkinEditorScreen() {
 
     val pixels = remember {
         mutableStateListOf<Color>().apply {
-            val savedPixels = draftPreferences.getString("draft_pixels", null)
+            val savedPixels: List<Int>? = null // UV TEST ONLY
                 ?.split(",")
                 ?.mapNotNull { it.toIntOrNull() }
 
@@ -44,7 +44,7 @@ internal fun SkinEditorScreen() {
                 savedPixels
             } else {
                 runCatching {
-                    context.assets.open("skins/01_emerald_knight.png").use { stream ->
+                    context.assets.open("skins/uv_test.png").use { stream ->
                         BitmapFactory.decodeStream(stream)?.let { bitmap ->
                             try {
                                 IntArray(64 * 64).also {
