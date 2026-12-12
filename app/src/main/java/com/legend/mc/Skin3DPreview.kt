@@ -791,6 +791,11 @@ private class FilamentSkinSurfaceView(
                 strokeActive = false
 
                 if (drawingTouch) {
+                    val diagnosticHit = raycastPixel(event.x, event.y)
+                    android.util.Log.d(
+                        "Skin3DPreview",
+                        "Touch DOWN: x=${event.x}, y=${event.y}, hit=$diagnosticHit"
+                    )
                     paintAtTouch(event.x, event.y)
                 }
                 return true
