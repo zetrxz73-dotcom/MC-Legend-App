@@ -252,7 +252,7 @@ private class FilamentSkinSurfaceView(
                 nearestDistance = distance
                 nearestHit = PixelHit(
                     x = (textureU * 64f).toInt().coerceIn(0, 63),
-                    y = (textureV * 64f).toInt().coerceIn(0, 63),
+                    y = ((1f - textureV) * 64f).toInt().coerceIn(0, 63),
                     partName = cuboid.partName
                 )
             }
@@ -571,7 +571,7 @@ private class FilamentSkinSurfaceView(
         val pixelDepth = uvDepthPixels
 
         fun u(pixel: Int) = pixel / 64f
-        fun v(pixel: Int) = pixel / 64f
+        fun v(pixel: Int) = 1f - pixel / 64f
 
         val frontX = uvX + pixelDepth
         val frontY = uvY + pixelDepth
