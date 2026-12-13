@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_settings">Idioma de la aplicación</string>
+    <string name="choose_language">Elegir el idioma de MineHub</string>
+    <string name="language_ar">العربية</string>
+    <string name="language_en">English</string>
+    <string name="language_fr">Français</string>
+    <string name="language_es">Español</string>
+    <string name="language_pt">Português</string>
+    <string name="language_tr">Türkçe</string>
+    <string name="system_default">Idioma del sistema</string>
+</resources>

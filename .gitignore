@@ -17,3 +17,17 @@ local.properties
 
 app/src/main/cpp/vcpkg_installed/
 app/src/main/cpp/generated/
+
+# Additional signing keys and private credentials
+*.pem
+*.p12
+*.pfx
+*.key
+*.credentials
+.env
+.env.*
+!.env.example
+
+# Secret configuration files
+secrets.properties
+credentials.json

@@ -9,7 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,6 +41,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -77,8 +80,9 @@ private val GrayText = Color(0xFF9EAAA2)
 
 private val commandLibrary = CommandLibrary.all
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppLanguage.applySavedLanguage(this)
         super.onCreate(savedInstanceState)
         ButtonSound.initialize(applicationContext)
         setContent {
@@ -514,7 +518,15 @@ private fun WorldScreen() {
     val context = LocalContext.current
     var showWorldCreator by rememberSaveable { mutableStateOf(false) }
     var editingWorld by remember { mutableStateOf<WorldCreatorConfig?>(null) }
-    var savedWorlds by remember { mutableStateOf(WorldStorage.loadAll(context)) }
+    val initialWorldLoad = remember { WorldStorage.loadAllResult(context) }
+    var savedWorlds by remember { mutableStateOf(initialWorldLoad.worlds) }
+    var worldLoadError by remember { mutableStateOf(initialWorldLoad.error) }
+    fun refreshSavedWorlds() {
+        val result = WorldStorage.loadAllResult(context)
+        savedWorlds = result.worlds
+        worldLoadError = result.error
+    }
+
     var pendingExport by remember { mutableStateOf<WorldCreatorConfig?>(null) }
     var exportError by remember { mutableStateOf<String?>(null) }
     val exportScope = rememberCoroutineScope()
@@ -559,6 +571,15 @@ private fun WorldScreen() {
     }
 
     fun requestWorldExport(config: WorldCreatorConfig) {
+        if (worldLoadError != null) {
+            Toast.makeText(
+                context,
+                "تعذرت قراءة العوالم المحفوظة. أعد المحاولة قبل التصدير.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
         val stableConfig = if (config.seed.isBlank()) {
             config.copy(seed = kotlin.random.Random.nextLong().toString())
         } else {
@@ -570,7 +591,7 @@ private fun WorldScreen() {
             return
         }
 
-        savedWorlds = WorldStorage.loadAll(context)
+        refreshSavedWorlds()
 
         val safeName = stableConfig.name.trim()
             .replace(Regex("[\\\\/:*?\\\"<>|]"), "_")
@@ -588,7 +609,14 @@ private fun WorldScreen() {
             },
             initialConfig = editingWorld,
             onCreate = { config ->
-                val oldWorld = editingWorld
+                if (worldLoadError != null) {
+                    Toast.makeText(
+                        context,
+                        "تعذرت قراءة العوالم المحفوظة. أعد المحاولة قبل الحفظ.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    val oldWorld = editingWorld
                 val nameConflict = oldWorld != null &&
                     oldWorld.name != config.name &&
                     savedWorlds.any { it.name == config.name }
@@ -601,7 +629,7 @@ private fun WorldScreen() {
                         if (oldWorld != null && oldWorld.name != config.name) {
                             WorldStorage.delete(context, oldWorld.name)
                         }
-                        savedWorlds = WorldStorage.loadAll(context)
+                        refreshSavedWorlds()
                         Toast.makeText(context, "تم حفظ إعدادات العالم", Toast.LENGTH_SHORT).show()
                         if (oldWorld == null) requestWorldExport(config)
                         showWorldCreator = false
@@ -609,6 +637,7 @@ private fun WorldScreen() {
                     } else {
                         Toast.makeText(context, "تعذر حفظ إعدادات العالم", Toast.LENGTH_SHORT).show()
                     }
+                }
                 }
             }
         )
@@ -1092,7 +1121,7 @@ private fun WorldScreen() {
                             OutlinedButton(
                                 onClick = rememberSoundClick({
                                     val deleted = WorldStorage.delete(context, world.name)
-                                    savedWorlds = WorldStorage.loadAll(context)
+                                    refreshSavedWorlds()
                                     if (!deleted) Toast.makeText(context, "تعذر حذف الإعداد", Toast.LENGTH_SHORT).show()
                                 })
                             ) {
@@ -1104,11 +1133,25 @@ private fun WorldScreen() {
             }
         } else {
             SectionTitle("عوالمي المحفوظة")
-            Text(
-                "لا توجد عوالم محفوظة بعد. اضغط على إنشاء عالم جديد للبدء.",
-                color = GrayText,
-                fontSize = 13.sp
-            )
+            if (worldLoadError != null) {
+                Text(
+                    "تعذرت قراءة العوالم المحفوظة. بياناتك لم تُحذف. " +
+                        (worldLoadError ?: ""),
+                    color = Color(0xFFFF8A80),
+                    fontSize = 13.sp
+                )
+                OutlinedButton(
+                    onClick = rememberSoundClick({ refreshSavedWorlds() })
+                ) {
+                    Text("إعادة المحاولة")
+                }
+            } else {
+                Text(
+                    "لا توجد عوالم محفوظة بعد. اضغط على إنشاء عالم جديد للبدء.",
+                    color = GrayText,
+                    fontSize = 13.sp
+                )
+            }
         }
         }
 
@@ -1166,6 +1209,10 @@ private fun MoreScreen() {
     var notificationsEnabled by rememberSaveable { mutableStateOf(true) }
     var buttonSoundsEnabled by remember { mutableStateOf(ButtonSound.isEnabled(context)) }
     var selectedSection by rememberSaveable { mutableStateOf("") }
+    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedLanguage by remember {
+        mutableStateOf(AppLanguage.getSelectedLanguage(context))
+    }
 
     if (selectedSection.isNotEmpty()) {
         MoreDetailScreen(
@@ -1234,6 +1281,102 @@ private fun MoreScreen() {
             }
 
             SectionTitle("التحديثات والإعدادات")
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CardColor),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showLanguageDialog = true }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "لغة التطبيق",
+                            color = WhiteText,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            when (selectedLanguage) {
+                                "ar" -> "العربية"
+                                "en" -> "English"
+                                "fr" -> "Français"
+                                "es" -> "Español"
+                                "pt" -> "Português"
+                                "tr" -> "Türkçe"
+                                else -> "العربية"
+                            },
+                            color = GrayText,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Text("🌐", fontSize = 24.sp)
+                }
+            }
+
+            if (showLanguageDialog) {
+                val languages = listOf(
+                    "ar" to "العربية",
+                    "en" to "English",
+                    "fr" to "Français",
+                    "es" to "Español",
+                    "pt" to "Português",
+                    "tr" to "Türkçe"
+                )
+
+                AlertDialog(
+                    onDismissRequest = { showLanguageDialog = false },
+                    containerColor = CardColor,
+                    title = {
+                        Text("اختر لغة التطبيق", color = WhiteText)
+                    },
+                    text = {
+                        Column {
+                            languages.forEach { (code, name) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedLanguage = code
+                                            showLanguageDialog = false
+                                            AppLanguage.setLanguage(context, code)
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = selectedLanguage == code,
+                                        onClick = {
+                                            selectedLanguage = code
+                                            showLanguageDialog = false
+                                            AppLanguage.setLanguage(context, code)
+                                        },
+                                        colors = RadioButtonDefaults.colors(
+                                            selectedColor = Emerald,
+                                            unselectedColor = GrayText
+                                        )
+                                    )
+                                    Text(
+                                        name,
+                                        color = WhiteText,
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showLanguageDialog = false }) {
+                            Text("إغلاق", color = Emerald)
+                        }
+                    }
+                )
+            }
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardColor),

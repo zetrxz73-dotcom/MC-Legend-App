@@ -14,7 +14,11 @@ object WorldConfigTransfer {
     private const val FORMAT_VERSION = 1
 
     fun exportJson(context: android.content.Context): String {
-        val worlds = WorldStorage.loadAll(context)
+        val result = WorldStorage.loadAllResult(context)
+        check(result.success) {
+            "تعذرت قراءة العوالم المحفوظة: ${result.error}"
+        }
+        val worlds = result.worlds
         val items = JSONArray()
 
         worlds.forEach { world ->
@@ -46,6 +50,11 @@ object WorldConfigTransfer {
         json: String
     ): WorldImportResult {
         return try {
+            val currentWorlds = WorldStorage.loadAllResult(context)
+            check(currentWorlds.success) {
+                "تعذرت قراءة العوالم الحالية، أوقفنا الاستيراد لحماية بياناتك: ${currentWorlds.error}"
+            }
+
             val root = JSONObject(json)
             require(root.optString("format") == "mc-legend-world-settings") {
                 "ملف غير تابع لإعدادات عوالم MineHub"
@@ -110,7 +119,7 @@ object WorldConfigTransfer {
         }
     }
 
-    private val WORLD_TYPES = setOf(
+    val WORLD_TYPES = setOf(
         "عالم الجزر",
         "عالم الممالك",
         "عالم الغابات",
@@ -118,8 +127,8 @@ object WorldConfigTransfer {
         "عالم الكهوف"
     )
 
-    private val DIFFICULTIES = setOf("عادي", "صعب", "جنوني")
-    private val GAME_MODES = setOf("Survival", "Creative", "Adventure")
+    val DIFFICULTIES = setOf("عادي", "صعب", "جنوني")
+    val GAME_MODES = setOf("Survival", "Creative", "Adventure")
 }
 
 data class WorldImportResult(
