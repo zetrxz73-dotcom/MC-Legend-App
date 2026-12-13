@@ -82,8 +82,8 @@ private val commandLibrary = CommandLibrary.all
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        AppLanguage.applySavedLanguage(this)
         super.onCreate(savedInstanceState)
+        AppLanguage.applySavedLanguage(this)
         ButtonSound.initialize(applicationContext)
         setContent {
             MCLegendTheme {
