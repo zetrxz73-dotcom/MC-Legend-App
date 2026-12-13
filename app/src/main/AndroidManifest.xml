@@ -14,7 +14,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/MineHubTheme">
 
         <activity
             android:name=".MainActivity"
