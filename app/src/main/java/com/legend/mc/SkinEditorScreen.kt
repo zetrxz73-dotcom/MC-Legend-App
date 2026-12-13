@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.toArgb
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -19,6 +20,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,7 +102,6 @@ internal fun SkinEditorScreen() {
     )
 
     var selectedColor by remember { mutableStateOf(Color.Black) }
-    var drawMode by remember { mutableStateOf(true) }
     var eraser by remember { mutableStateOf(false) }
     var mirror by remember { mutableStateOf(false) }
 
@@ -208,6 +213,17 @@ internal fun SkinEditorScreen() {
         }
     }
 
+    fun paintAt(position: Offset, canvasWidth: Float, canvasHeight: Float) {
+        if (canvasWidth <= 0f || canvasHeight <= 0f) return
+
+        val x = (position.x / canvasWidth * 64).toInt().coerceIn(0, 63)
+        val y = (position.y / canvasHeight * 64).toInt().coerceIn(0, 63)
+        val color = if (eraser) Color.Transparent else selectedColor
+
+        pixels[y * 64 + x] = color
+        if (mirror) pixels[y * 64 + (63 - x)] = color
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -242,40 +258,101 @@ internal fun SkinEditorScreen() {
             fontSize = 16.sp
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = rememberSoundClick({ drawMode = true }),
-                modifier = Modifier.weight(1f),
-                enabled = !drawMode
-            ) {
-                Text("🎨 وضع الرسم")
-            }
-            OutlinedButton(
-                onClick = rememberSoundClick({ drawMode = false }),
-                modifier = Modifier.weight(1f),
-                enabled = drawMode
-            ) {
-                Text("🔄 وضع التدوير")
-            }
-        }
+        Text(
+            "لوحة الرسم ثنائية الأبعاد 64×64",
+            color = Color(0xFF00C878),
+            fontSize = 16.sp
+        )
 
         Skin3DPreview(
             bitmap = previewBitmap,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(320.dp),
-            drawMode = drawMode,
-            onStrokeStart = { saveUndo() },
-            onPixelPaint = { x, y ->
-                val color = if (eraser) Color.Transparent else selectedColor
-                pixels[y * 64 + x] = color
-                if (mirror) pixels[y * 64 + (63 - x)] = color
-            },
-            onStrokeEnd = { saveDraft() }
+            drawMode = false,
+            onStrokeStart = {},
+            onPixelPaint = { _, _ -> },
+            onStrokeEnd = {}
         )
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .background(Color(0xFF101010))
+                .pointerInput(selectedColor, eraser, mirror) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        saveUndo()
+
+                        paintAt(
+                            down.position,
+                            size.width.toFloat(),
+                            size.height.toFloat()
+                        )
+
+                        var previousPosition = down.position
+
+                        do {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { change ->
+                                if (change.pressed) {
+                                    val currentPosition = change.position
+                                    val canvasWidth = size.width.toFloat()
+                                    val canvasHeight = size.height.toFloat()
+
+                                    val pixelDeltaX =
+                                        (currentPosition.x - previousPosition.x) /
+                                            canvasWidth * 64f
+                                    val pixelDeltaY =
+                                        (currentPosition.y - previousPosition.y) /
+                                            canvasHeight * 64f
+
+                                    val steps = maxOf(
+                                        1,
+                                        kotlin.math.ceil(kotlin.math.abs(pixelDeltaX)).toInt(),
+                                        kotlin.math.ceil(kotlin.math.abs(pixelDeltaY)).toInt()
+                                    )
+
+                                    for (step in 1..steps) {
+                                        val fraction = step.toFloat() / steps
+                                        val interpolatedPosition = Offset(
+                                            previousPosition.x +
+                                                (currentPosition.x - previousPosition.x) * fraction,
+                                            previousPosition.y +
+                                                (currentPosition.y - previousPosition.y) * fraction
+                                        )
+
+                                        paintAt(
+                                            interpolatedPosition,
+                                            canvasWidth,
+                                            canvasHeight
+                                        )
+                                    }
+
+                                    previousPosition = currentPosition
+                                    change.consume()
+                                }
+                            }
+                        } while (event.changes.any { it.pressed })
+
+                        saveDraft()
+                    }
+                }
+        ) {
+            val cellWidth = size.width / 64f
+            val cellHeight = size.height / 64f
+
+            for (y in 0 until 64) {
+                for (x in 0 until 64) {
+                    drawRect(
+                        color = pixels[y * 64 + x],
+                        topLeft = Offset(x * cellWidth, y * cellHeight),
+                        size = Size(cellWidth, cellHeight)
+                    )
+                }
+            }
+        }
 
         Text("لوحة الألوان", color = Color.White, fontSize = 16.sp)
 
