@@ -58,7 +58,7 @@ object WorldStorage {
     private fun encrypt(plainText: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getSecretKey(createIfMissing = true))
-        cipher.updateAAD(AAD)
+        cipher.updateAAD(AAD.toByteArray(Charsets.UTF_8))
 
         val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
         val iv = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
@@ -92,7 +92,7 @@ object WorldStorage {
             getSecretKey(createIfMissing = false),
             GCMParameterSpec(128, iv)
         )
-        cipher.updateAAD(AAD)
+        cipher.updateAAD(AAD.toByteArray(Charsets.UTF_8))
 
         return String(cipher.doFinal(encrypted), Charsets.UTF_8)
     }
