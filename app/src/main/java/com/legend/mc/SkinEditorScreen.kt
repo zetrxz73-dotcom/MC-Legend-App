@@ -105,6 +105,7 @@ internal fun SkinEditorScreen() {
     var eraser by remember { mutableStateOf(false) }
     var mirror by remember { mutableStateOf(false) }
     var drawOnModel by remember { mutableStateOf(false) }
+    var diagnosticText by remember { mutableStateOf("فعّل الرسم على المجسم ثم المس الشخصية") }
 
     fun saveUndo() {
         if (undoHistory.size >= 50) {
@@ -288,7 +289,14 @@ internal fun SkinEditorScreen() {
                     }
                 }
             },
-            onStrokeEnd = { saveDraft() }
+            onStrokeEnd = { saveDraft() },
+            onDiagnostic = { diagnosticText = it }
+        )
+
+        Text(
+            text = "التشخيص: $diagnosticText",
+            color = Color(0xFFFFC857),
+            fontSize = 13.sp
         )
 
         Canvas(

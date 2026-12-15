@@ -42,20 +42,21 @@ internal fun Skin3DPreview(
     drawMode: Boolean = false,
     onStrokeStart: () -> Unit = {},
     onPixelPaint: (Int, Int) -> Unit = { _, _ -> },
-    onStrokeEnd: () -> Unit = {}
+    onStrokeEnd: () -> Unit = {},
+    onDiagnostic: (String) -> Unit = {}
 ) {
     AndroidView(
         modifier = modifier,
         factory = { context ->
             FilamentSkinSurfaceView(
                 context, bitmap, slimArms, drawMode,
-                onStrokeStart, onPixelPaint, onStrokeEnd
+                onStrokeStart, onPixelPaint, onStrokeEnd, onDiagnostic
             )
         },
         update = { view ->
             view.updateSkin(bitmap)
             view.updateDrawingCallbacks(
-                drawMode, onStrokeStart, onPixelPaint, onStrokeEnd
+                drawMode, onStrokeStart, onPixelPaint, onStrokeEnd, onDiagnostic
             )
         },
         onRelease = { view ->
@@ -71,7 +72,8 @@ private class FilamentSkinSurfaceView(
     private var drawMode: Boolean,
     private var onStrokeStart: () -> Unit,
     private var onPixelPaint: (Int, Int) -> Unit,
-    private var onStrokeEnd: () -> Unit
+    private var onStrokeEnd: () -> Unit,
+    private var onDiagnostic: (String) -> Unit
 ) : SurfaceView(context),
     UiHelper.RendererCallback,
     Choreographer.FrameCallback {
@@ -758,17 +760,20 @@ private class FilamentSkinSurfaceView(
         enabled: Boolean,
         strokeStart: () -> Unit,
         pixelPaint: (Int, Int) -> Unit,
-        strokeEnd: () -> Unit
+        strokeEnd: () -> Unit,
+        diagnostic: (String) -> Unit
     ) {
         drawMode = enabled
         onStrokeStart = strokeStart
         onPixelPaint = pixelPaint
         onStrokeEnd = strokeEnd
+        onDiagnostic = diagnostic
     }
 
     private fun paintAtTouch(x: Float, y: Float) {
         val hit = raycastPixel(x, y) ?: run {
             android.util.Log.d("MineHubPaint", "No hit at x=$x y=$y")
+            onDiagnostic("لم يتم تحديد سطح")
             return
         }
 
@@ -776,6 +781,8 @@ private class FilamentSkinSurfaceView(
             "MineHubPaint",
             "part=${hit.partName}, pixel=(${hit.x}, ${hit.y}), touch=($x, $y)"
         )
+
+        onDiagnostic("${hit.partName} | X: ${hit.x}, Y: ${hit.y}")
 
         if (!strokeActive) {
             onStrokeStart()
