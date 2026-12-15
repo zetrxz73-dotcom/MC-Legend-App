@@ -767,7 +767,15 @@ private class FilamentSkinSurfaceView(
     }
 
     private fun paintAtTouch(x: Float, y: Float) {
-        val hit = raycastPixel(x, y) ?: return
+        val hit = raycastPixel(x, y) ?: run {
+            android.util.Log.d("MineHubPaint", "No hit at x=$x y=$y")
+            return
+        }
+
+        android.util.Log.d(
+            "MineHubPaint",
+            "part=${hit.partName}, pixel=(${hit.x}, ${hit.y}), touch=($x, $y)"
+        )
 
         if (!strokeActive) {
             onStrokeStart()
