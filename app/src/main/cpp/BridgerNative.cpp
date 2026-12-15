@@ -124,21 +124,25 @@ std::vector<bridger::u8> create_world(
     source_version.edition = Edition::Bedrock;
     source_version.data_version = mapping->bedrock_block_version();
 
-    const bool building_challenge = world_type == "عالم البناء";
+    const bool islands_challenge = world_type == "عالم الجزر";
+    const bool kingdoms_challenge = world_type == "عالم الممالك";
+    const bool forest_challenge = world_type == "عالم الغابات";
     const bool survival_challenge = world_type == "عالم البقاء";
-    const bool sky_challenge = world_type == "عالم السماء";
-    const bool villager_challenge = world_type == "عالم القروي";
     const bool caves_challenge = world_type == "عالم الكهوف";
 
-    if (!building_challenge && !survival_challenge && !sky_challenge &&
-        !villager_challenge && !caves_challenge) {
+    // Legacy branches are disabled: the UI now exposes five world types only.
+    const bool building_challenge = false;
+    const bool sky_challenge = false;
+    const bool villager_challenge = false;
+
+    if (!islands_challenge && !kingdoms_challenge && !forest_challenge &&
+        !survival_challenge && !caves_challenge) {
         throw std::runtime_error("Unsupported MineHub challenge world type");
     }
 
-    const u32 size_x = building_challenge ? 64 : (villager_challenge ? 48 : 32);
-    const u32 size_y = building_challenge ? 1 :
-                       (sky_challenge ? 64 : (caves_challenge ? 24 :
-                       (villager_challenge ? 16 : 16)));
+    const u32 size_x = (kingdoms_challenge || forest_challenge) ? 48 : 32;
+    const u32 size_y = (kingdoms_challenge ? 32 :
+                       (islands_challenge || forest_challenge || caves_challenge ? 24 : 16));
     const u32 size_z = size_x;
 
     auto structure_result = Structure::create(
@@ -156,6 +160,158 @@ std::vector<bridger::u8> create_world(
 
     BlockPos spawn{16, -59, 16};
     BlockPos origin{0, -64, 0};
+
+    if (islands_challenge) {
+        // Water surrounding three separate islands.
+        for (i32 z = 0; z < 32; ++z) {
+            for (i32 x = 0; x < 32; ++x) {
+                put(x, 4, z, water_id);
+            }
+        }
+
+        const i32 centers[3][3] = {
+            {9, 9, 6}, {23, 9, 5}, {16, 23, 5}
+        };
+
+        for (const auto& island : centers) {
+            const i32 cx = island[0];
+            const i32 cz = island[1];
+            const i32 radius = island[2];
+
+            for (i32 z = 0; z < 32; ++z) {
+                for (i32 x = 0; x < 32; ++x) {
+                    const i32 dx = x - cx;
+                    const i32 dz = z - cz;
+                    const i32 distance = dx * dx + dz * dz;
+                    if (distance > radius * radius) continue;
+
+                    put(x, 5, z, stone_id);
+                    put(x, 6, z, dirt_id);
+                    put(x, 7, z, dirt_id);
+                    put(x, 8, z, grass_id);
+                }
+            }
+        }
+
+        // A small tree on the main island.
+        for (i32 y = 9; y <= 12; ++y) put(9, y, 9, log_id);
+        for (i32 z = 7; z <= 11; ++z) {
+            for (i32 x = 7; x <= 11; ++x) {
+                const i32 dx = x - 9;
+                const i32 dz = z - 9;
+                if (dx * dx + dz * dz <= 5) {
+                    put(x, 11, z, leaves_id);
+                    put(x, 12, z, leaves_id);
+                }
+            }
+        }
+
+        spawn = {9, -55, 9};
+    }
+
+    if (kingdoms_challenge) {
+        // Large grassy kingdom island.
+        for (i32 z = 0; z < 48; ++z) {
+            for (i32 x = 0; x < 48; ++x) {
+                put(x, 2, z, stone_id);
+                put(x, 3, z, dirt_id);
+                put(x, 4, z, grass_id);
+            }
+        }
+
+        // Outer defensive walls.
+        for (i32 y = 5; y <= 9; ++y) {
+            for (i32 i = 5; i <= 42; ++i) {
+                put(i, y, 5, stone_id);
+                put(i, y, 42, stone_id);
+                put(5, y, i, stone_id);
+                put(42, y, i, stone_id);
+            }
+        }
+
+        // Four corner towers.
+        const i32 tower_positions[4][2] = {
+            {5, 5}, {42, 5}, {5, 42}, {42, 42}
+        };
+
+        for (const auto& tower : tower_positions) {
+            for (i32 y = 5; y <= 17; ++y) {
+                for (i32 z = tower[1] - 1; z <= tower[1] + 1; ++z) {
+                    for (i32 x = tower[0] - 1; x <= tower[0] + 1; ++x) {
+                        put(x, y, z, stone_id);
+                    }
+                }
+            }
+        }
+
+        // Central castle.
+        for (i32 y = 5; y <= 11; ++y) {
+            for (i32 z = 17; z <= 30; ++z) {
+                for (i32 x = 17; x <= 30; ++x) {
+                    const bool wall = x == 17 || x == 30 ||
+                                      z == 17 || z == 30;
+                    if (wall) put(x, y, z, planks_id);
+                }
+            }
+        }
+
+        for (i32 z = 17; z <= 30; ++z) {
+            for (i32 x = 17; x <= 30; ++x) {
+                put(x, 12, z, planks_id);
+            }
+        }
+
+        spawn = {24, -59, 24};
+    }
+
+    if (forest_challenge) {
+        // Grassland with a varied forest floor.
+        for (i32 z = 0; z < 48; ++z) {
+            for (i32 x = 0; x < 48; ++x) {
+                put(x, 3, z, stone_id);
+                put(x, 4, z, dirt_id);
+                put(x, 5, z, grass_id);
+            }
+        }
+
+        // Deterministic tree placement.
+        for (i32 z = 3; z < 45; z += 5) {
+            for (i32 x = 3; x < 45; x += 5) {
+                if ((x * 7 + z * 11) % 4 == 0) continue;
+
+                const i32 height = 4 + ((x + z) % 3);
+                for (i32 y = 6; y < 6 + height; ++y) {
+                    put(x, y, z, log_id);
+                }
+
+                const i32 top = 5 + height;
+                for (i32 ly = top - 2; ly <= top; ++ly) {
+                    const i32 radius = ly == top ? 1 : 2;
+                    for (i32 lz = z - radius; lz <= z + radius; ++lz) {
+                        for (i32 lx = x - radius; lx <= x + radius; ++lx) {
+                            if (lx < 0 || lx >= 48 || lz < 0 || lz >= 48) continue;
+                            const i32 dx = lx - x;
+                            const i32 dz = lz - z;
+                            if (dx * dx + dz * dz <= radius * radius + 1) {
+                                put(lx, ly, lz, leaves_id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Clear a small spawn area.
+        for (i32 y = 6; y <= 12; ++y) {
+            for (i32 z = 21; z <= 27; ++z) {
+                for (i32 x = 21; x <= 27; ++x) {
+                    put(x, y, z, air_id);
+                }
+            }
+        }
+
+        spawn = {24, -58, 24};
+    }
 
     if (building_challenge) {
         origin = {0, -60, 0};
