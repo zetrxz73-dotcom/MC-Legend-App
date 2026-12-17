@@ -736,6 +736,10 @@ private class FilamentSkinSurfaceView(
     }
 
     fun updateSkin(bitmap: Bitmap) {
+        android.util.Log.d(
+            "MineHubTexture",
+            "updateSkin called: bitmap=${System.identityHashCode(bitmap)}, size=${bitmap.width}x${bitmap.height}, pixel(45,44)=0x${bitmap.getPixel(45, 44).toUInt().toString(16)}"
+        )
         val texture = skinTexture ?: return
         if (released) return
 
