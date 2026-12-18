@@ -11,6 +11,7 @@ import android.view.ViewConfiguration
 import android.view.Surface
 import android.view.SurfaceView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.filament.Box
@@ -33,6 +34,36 @@ import com.google.android.filament.android.TextureHelper
 import com.google.android.filament.android.UiHelper
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.ArrayDeque
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
+
+internal data class SkinPaintTrace(
+    val id: Long,
+    val partName: String,
+    val x: Int,
+    val y: Int,
+    val colorArgb: Int
+)
+
+private const val SKIN_TEXTURE_TRACE_TAG = "SkinTextureTrace"
+private const val MAX_PENDING_FRAME_TRACE_IDS = 128
+private val skinPaintTraceCounter = AtomicLong()
+
+private fun diagnosticColor(argb: Int): String =
+    "0x${argb.toUInt().toString(16).padStart(8, '0')}"
+
+private fun logSkinPaintTrace(
+    trace: SkinPaintTrace,
+    stage: String,
+    details: String
+) {
+    android.util.Log.i(
+        SKIN_TEXTURE_TRACE_TAG,
+        "id=${trace.id} stage=$stage part=${trace.partName} " +
+            "pixel=(${trace.x},${trace.y}) color=${diagnosticColor(trace.colorArgb)} $details"
+    )
+}
 
 @Composable
 internal fun Skin3DPreview(
@@ -43,20 +74,46 @@ internal fun Skin3DPreview(
     onStrokeStart: () -> Unit = {},
     onPixelPaint: (Int, Int) -> Unit = { _, _ -> },
     onStrokeEnd: () -> Unit = {},
-    onDiagnostic: (String) -> Unit = {}
+    onDiagnostic: (String) -> Unit = {},
+    paintColorArgb: Int = 0xFF000000.toInt(),
+    diagnosticPaint: AtomicReference<SkinPaintTrace?>,
+    onPaintTrace: (SkinPaintTrace) -> Unit = {}
 ) {
+    val lastLoggedAndroidUpdateId = remember { AtomicLong() }
+
     AndroidView(
         modifier = modifier,
         factory = { context ->
             FilamentSkinSurfaceView(
                 context, bitmap, slimArms, drawMode,
-                onStrokeStart, onPixelPaint, onStrokeEnd, onDiagnostic
+                onStrokeStart, onPixelPaint, onStrokeEnd, onDiagnostic,
+                paintColorArgb, onPaintTrace
             )
         },
         update = { view ->
-            view.updateSkin(bitmap)
+            val trace = diagnosticPaint.get()
+            if (trace != null &&
+                lastLoggedAndroidUpdateId.getAndSet(trace.id) != trace.id
+            ) {
+                val bitmapColor = if (
+                    trace.x in 0 until bitmap.width &&
+                    trace.y in 0 until bitmap.height
+                ) {
+                    diagnosticColor(bitmap.getPixel(trace.x, trace.y))
+                } else {
+                    "out_of_bounds"
+                }
+                logSkinPaintTrace(
+                    trace,
+                    "android_view_update",
+                    "bitmapId=${System.identityHashCode(bitmap)} " +
+                        "bitmapSize=${bitmap.width}x${bitmap.height} pixelColor=$bitmapColor"
+                )
+            }
+            view.updateSkin(bitmap, trace)
             view.updateDrawingCallbacks(
-                drawMode, onStrokeStart, onPixelPaint, onStrokeEnd, onDiagnostic
+                drawMode, onStrokeStart, onPixelPaint, onStrokeEnd, onDiagnostic,
+                paintColorArgb, onPaintTrace
             )
         },
         onRelease = { view ->
@@ -73,7 +130,9 @@ private class FilamentSkinSurfaceView(
     private var onStrokeStart: () -> Unit,
     private var onPixelPaint: (Int, Int) -> Unit,
     private var onStrokeEnd: () -> Unit,
-    private var onDiagnostic: (String) -> Unit
+    private var onDiagnostic: (String) -> Unit,
+    private var paintColorArgb: Int,
+    private var onPaintTrace: (SkinPaintTrace) -> Unit
 ) : SurfaceView(context),
     UiHelper.RendererCallback,
     Choreographer.FrameCallback {
@@ -113,6 +172,10 @@ private class FilamentSkinSurfaceView(
     private var materialInstance:
         com.google.android.filament.MaterialInstance? = null
     private var skinTexture: Texture? = null
+    private var boundTextureIdentity = 0
+    private var lastUpdateTraceId = 0L
+    private var lastFrameWaitLoggedTraceId = 0L
+    private val completedUploadTraceIds = ArrayDeque<Long>()
 
     private val vertexBuffers = mutableListOf<VertexBuffer>()
     private val indexBuffers = mutableListOf<IndexBuffer>()
@@ -385,6 +448,12 @@ private class FilamentSkinSurfaceView(
                 TextureSampler.MagFilter.NEAREST,
                 TextureSampler.WrapMode.CLAMP_TO_EDGE
             )
+        )
+        boundTextureIdentity = System.identityHashCode(createdTexture)
+        android.util.Log.i(
+            SKIN_TEXTURE_TRACE_TAG,
+            "stage=material_texture_bound textureId=$boundTextureIdentity " +
+                "materialInstanceId=${System.identityHashCode(createdInstance)}"
         )
 
         android.util.Log.d("Skin3DPreview", "Skin material and texture loaded")
@@ -739,18 +808,77 @@ private class FilamentSkinSurfaceView(
         sceneEntities.add(entity)
     }
 
-    fun updateSkin(bitmap: Bitmap) {
-        android.util.Log.d(
-            "MineHubTexture",
-            "updateSkin called: bitmap=${System.identityHashCode(bitmap)}, size=${bitmap.width}x${bitmap.height}, pixel(45,44)=0x${bitmap.getPixel(45, 44).toUInt().toString(16)}"
-        )
-        val texture = skinTexture ?: return
-        if (released) return
+    fun updateSkin(bitmap: Bitmap, diagnosticPaint: SkinPaintTrace?) {
+        val trace = diagnosticPaint?.takeIf { it.id > lastUpdateTraceId }
+        if (trace != null) {
+            lastUpdateTraceId = trace.id
+            logSkinPaintTrace(
+                trace,
+                "updateSkin_enter",
+                "bitmapId=${System.identityHashCode(bitmap)} " +
+                    "bitmapSize=${bitmap.width}x${bitmap.height}"
+            )
+        }
+
+        val texture = skinTexture
+        if (texture == null) {
+            trace?.let {
+                logSkinPaintTrace(it, "texture_validation", "valid=false reason=missing")
+                logSkinPaintTrace(it, "updateSkin_exit", "result=texture_missing")
+            }
+            return
+        }
+        if (released) {
+            trace?.let {
+                logSkinPaintTrace(it, "texture_validation", "valid=false reason=released")
+                logSkinPaintTrace(it, "updateSkin_exit", "result=released")
+            }
+            return
+        }
+
+        val textureIdentity = System.identityHashCode(texture)
+        val textureWidth = texture.getWidth(0)
+        val textureHeight = texture.getHeight(0)
+        val textureBound = materialInstance != null &&
+            boundTextureIdentity == textureIdentity
+        val dimensionsMatch = textureWidth == bitmap.width &&
+            textureHeight == bitmap.height
+        trace?.let {
+            logSkinPaintTrace(
+                it,
+                "texture_validation",
+                "valid=${textureBound && dimensionsMatch} available=true released=false " +
+                    "boundToMaterial=$textureBound dimensionsMatch=$dimensionsMatch " +
+                    "textureId=$textureIdentity textureSize=${textureWidth}x${textureHeight}"
+            )
+        }
 
         val safeBitmap = bitmap.copy(
             Bitmap.Config.ARGB_8888,
             false
-        ) ?: return
+        ) ?: run {
+            trace?.let {
+                logSkinPaintTrace(it, "bitmap_copy_failed", "result=null")
+                logSkinPaintTrace(it, "updateSkin_exit", "result=bitmap_copy_failed")
+            }
+            return
+        }
+
+        val sourcePixelBefore = trace?.let {
+            if (it.x in 0 until bitmap.width && it.y in 0 until bitmap.height) {
+                diagnosticColor(bitmap.getPixel(it.x, it.y))
+            } else {
+                "out_of_bounds"
+            }
+        }
+        trace?.let {
+            logSkinPaintTrace(
+                it,
+                "upload_start",
+                "textureId=$textureIdentity expectedColor=${diagnosticColor(it.colorArgb)} " +
+                    "sourcePixelBefore=$sourcePixelBefore"
+            )
+        }
 
         try {
             TextureHelper.setBitmap(
@@ -760,9 +888,48 @@ private class FilamentSkinSurfaceView(
                 safeBitmap,
                 pickHandler
             ) {
+                if (trace != null) {
+                    val sourcePixelAfter = if (
+                        trace.x in 0 until safeBitmap.width &&
+                        trace.y in 0 until safeBitmap.height
+                    ) {
+                        diagnosticColor(safeBitmap.getPixel(trace.x, trace.y))
+                    } else {
+                        "out_of_bounds"
+                    }
+                    logSkinPaintTrace(
+                        trace,
+                        "upload_callback",
+                        "textureId=$textureIdentity sourceBufferNoLongerNeeded=true " +
+                            "sourcePixelAtCallback=$sourcePixelAfter " +
+                            "colorMatches=${sourcePixelAfter == diagnosticColor(trace.colorArgb)}"
+                    )
+                    if (completedUploadTraceIds.size < MAX_PENDING_FRAME_TRACE_IDS) {
+                        completedUploadTraceIds.addLast(trace.id)
+                    } else {
+                        android.util.Log.w(
+                            SKIN_TEXTURE_TRACE_TAG,
+                            "id=${trace.id} stage=frame_trace_queue_full"
+                        )
+                    }
+                }
                 safeBitmap.recycle()
             }
+            trace?.let {
+                logSkinPaintTrace(
+                    it,
+                    "updateSkin_exit",
+                    "uploadSubmission=returned textureId=$textureIdentity"
+                )
+            }
         } catch (error: Exception) {
+            trace?.let {
+                logSkinPaintTrace(
+                    it,
+                    "upload_failed",
+                    "textureId=$textureIdentity error=${error.javaClass.simpleName}"
+                )
+            }
             safeBitmap.recycle()
             throw error
         }
@@ -773,13 +940,17 @@ private class FilamentSkinSurfaceView(
         strokeStart: () -> Unit,
         pixelPaint: (Int, Int) -> Unit,
         strokeEnd: () -> Unit,
-        diagnostic: (String) -> Unit
+        diagnostic: (String) -> Unit,
+        paintArgb: Int,
+        paintTrace: (SkinPaintTrace) -> Unit
     ) {
         drawMode = enabled
         onStrokeStart = strokeStart
         onPixelPaint = pixelPaint
         onStrokeEnd = strokeEnd
         onDiagnostic = diagnostic
+        paintColorArgb = paintArgb
+        onPaintTrace = paintTrace
     }
 
     private fun paintAtTouch(x: Float, y: Float) {
@@ -794,6 +965,16 @@ private class FilamentSkinSurfaceView(
             "part=${hit.partName}, pixel=(${hit.x}, ${hit.y}), touch=($x, $y)"
         )
 
+        val trace = SkinPaintTrace(
+            id = skinPaintTraceCounter.incrementAndGet(),
+            partName = hit.partName,
+            x = hit.x,
+            y = hit.y,
+            colorArgb = paintColorArgb
+        )
+        logSkinPaintTrace(trace, "paint_hit", "touch=($x,$y)")
+        onPaintTrace(trace)
+
         onDiagnostic("${hit.partName} | X: ${hit.x}, Y: ${hit.y}")
 
         if (!strokeActive) {
@@ -802,6 +983,7 @@ private class FilamentSkinSurfaceView(
         }
 
         onPixelPaint(hit.x, hit.y)
+        logSkinPaintTrace(trace, "pixel_paint_callback_returned", "callback=completed")
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -911,12 +1093,58 @@ private class FilamentSkinSurfaceView(
 
         try {
             val chain = swapChain
-            if (uiHelper.isReadyToRender && chain != null) {
+            val isReadyToRender = uiHelper.isReadyToRender
+            if (!isReadyToRender || chain == null) {
+                completedUploadTraceIds.firstOrNull()?.let { id ->
+                    if (id != lastFrameWaitLoggedTraceId) {
+                        android.util.Log.i(
+                            SKIN_TEXTURE_TRACE_TAG,
+                            "id=$id stage=frame_waiting ready=$isReadyToRender " +
+                                "hasSwapChain=${chain != null}"
+                        )
+                        lastFrameWaitLoggedTraceId = id
+                    }
+                }
+            }
+            if (isReadyToRender && chain != null) {
                 if (renderer.beginFrame(chain, frameTimeNanos)) {
+                    lastFrameWaitLoggedTraceId = 0L
+                    val frameTraceIds = mutableListOf<Long>()
+                    while (completedUploadTraceIds.isNotEmpty()) {
+                        frameTraceIds += completedUploadTraceIds.removeFirst()
+                    }
+                    frameTraceIds.forEach { id ->
+                        android.util.Log.i(
+                            SKIN_TEXTURE_TRACE_TAG,
+                            "id=$id stage=frame_after_upload_begin"
+                        )
+                    }
                     try {
                         renderer.render(filamentView)
+                        frameTraceIds.forEach { id ->
+                            android.util.Log.i(
+                                SKIN_TEXTURE_TRACE_TAG,
+                                "id=$id stage=frame_after_upload_rendered"
+                            )
+                        }
                     } finally {
                         renderer.endFrame()
+                        frameTraceIds.forEach { id ->
+                            android.util.Log.i(
+                                SKIN_TEXTURE_TRACE_TAG,
+                                "id=$id stage=frame_after_upload_end"
+                            )
+                        }
+                    }
+                } else {
+                    completedUploadTraceIds.firstOrNull()?.let { id ->
+                        if (id != lastFrameWaitLoggedTraceId) {
+                            android.util.Log.i(
+                                SKIN_TEXTURE_TRACE_TAG,
+                                "id=$id stage=frame_begin_skipped"
+                            )
+                            lastFrameWaitLoggedTraceId = id
+                        }
                     }
                 }
             }

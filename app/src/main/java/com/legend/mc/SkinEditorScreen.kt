@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
+import java.util.concurrent.atomic.AtomicReference
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -106,6 +107,8 @@ internal fun SkinEditorScreen() {
     var mirror by remember { mutableStateOf(false) }
     var drawOnModel by remember { mutableStateOf(false) }
     var diagnosticText by remember { mutableStateOf("فعّل الرسم على المجسم ثم المس الشخصية") }
+    val latestPaintTrace = remember { AtomicReference<SkinPaintTrace?>(null) }
+    val paintColorArgb = (if (eraser) Color.Transparent else selectedColor).toArgb()
 
     fun saveUndo() {
         if (undoHistory.size >= 50) {
@@ -279,7 +282,10 @@ internal fun SkinEditorScreen() {
                 .fillMaxWidth()
                 .height(320.dp),
             drawMode = drawOnModel,
+            paintColorArgb = paintColorArgb,
+            diagnosticPaint = latestPaintTrace,
             onStrokeStart = { saveUndo() },
+            onPaintTrace = { latestPaintTrace.set(it) },
             onPixelPaint = { x, y ->
                 if (x in 0..63 && y in 0..63) {
                     val color = if (eraser) Color.Transparent else selectedColor
