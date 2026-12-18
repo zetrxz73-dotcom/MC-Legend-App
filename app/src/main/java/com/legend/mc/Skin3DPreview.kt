@@ -365,10 +365,14 @@ private class FilamentSkinSurfaceView(
                 engine,
                 createdTexture,
                 0,
-                safeBitmap
-            )
-        } finally {
+                safeBitmap,
+                pickHandler
+            ) {
+                safeBitmap.recycle()
+            }
+        } catch (error: Exception) {
             safeBitmap.recycle()
+            throw error
         }
 
         val createdInstance = createdMaterial.createInstance()
@@ -753,10 +757,14 @@ private class FilamentSkinSurfaceView(
                 engine,
                 texture,
                 0,
-                safeBitmap
-            )
-        } finally {
+                safeBitmap,
+                pickHandler
+            ) {
+                safeBitmap.recycle()
+            }
+        } catch (error: Exception) {
             safeBitmap.recycle()
+            throw error
         }
     }
 
