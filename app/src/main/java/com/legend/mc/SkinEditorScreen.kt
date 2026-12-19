@@ -9,7 +9,7 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
-import java.util.concurrent.atomic.AtomicReference
+import androidx.compose.ui.graphics.toArgb
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -105,11 +105,6 @@ internal fun SkinEditorScreen() {
     var selectedColor by remember { mutableStateOf(Color.Black) }
     var eraser by remember { mutableStateOf(false) }
     var mirror by remember { mutableStateOf(false) }
-    var drawOnModel by remember { mutableStateOf(false) }
-    var diagnosticText by remember { mutableStateOf("فعّل الرسم على المجسم ثم المس الشخصية") }
-    val latestPaintTrace = remember { AtomicReference<SkinPaintTrace?>(null) }
-    val paintColorArgb = (if (eraser) Color.Transparent else selectedColor).toArgb()
-
     fun saveUndo() {
         if (undoHistory.size >= 50) {
             undoHistory.removeAt(0)
@@ -269,40 +264,11 @@ internal fun SkinEditorScreen() {
             fontSize = 16.sp
         )
 
-        Button(
-            onClick = rememberSoundClick({ drawOnModel = !drawOnModel }),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (drawOnModel) "إيقاف الرسم على المجسم" else "الرسم على المجسم")
-        }
-
         Skin3DPreview(
             bitmap = previewBitmap,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(320.dp),
-            drawMode = drawOnModel,
-            paintColorArgb = paintColorArgb,
-            diagnosticPaint = latestPaintTrace,
-            onStrokeStart = { saveUndo() },
-            onPaintTrace = { latestPaintTrace.set(it) },
-            onPixelPaint = { x, y ->
-                if (x in 0..63 && y in 0..63) {
-                    val color = if (eraser) Color.Transparent else selectedColor
-                    pixels[y * 64 + x] = color
-                    if (mirror) {
-                        pixels[y * 64 + (63 - x)] = color
-                    }
-                }
-            },
-            onStrokeEnd = { saveDraft() },
-            onDiagnostic = { diagnosticText = it }
-        )
-
-        Text(
-            text = "التشخيص: $diagnosticText",
-            color = Color(0xFFFFC857),
-            fontSize = 13.sp
         )
 
         Canvas(
