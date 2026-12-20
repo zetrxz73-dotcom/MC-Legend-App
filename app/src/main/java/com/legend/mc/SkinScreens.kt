@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +75,46 @@ private val skinItems = listOf(
     SkinItem("قائد العاصفة", "20_storm_captain.png", "مستقبلي")
 )
 
+private fun skinEnglishName(name: String): String = when (name) {
+    "فارس الزمرد" -> "Emerald Knight"
+    "نينجا الظلال" -> "Shadow Ninja"
+    "الأمير الأزرق" -> "Blue Prince"
+    "المحارب القرمزي" -> "Crimson Warrior"
+    "مستكشف القطب" -> "Arctic Explorer"
+    "حارس الصحراء" -> "Desert Ranger"
+    "سايبر أخضر" -> "Green Cyber"
+    "سايبر بنفسجي" -> "Purple Cyber"
+    "حارس الحمم" -> "Lava Guard"
+    "ساحر الجليد" -> "Ice Mage"
+    "كشاف الغابة" -> "Forest Scout"
+    "البطل الذهبي" -> "Golden Hero"
+    "قرصان المحيط" -> "Ocean Pirate"
+    "النجمة الوردية" -> "Pink Star"
+    "المتسلل البنفسجي" -> "Violet Rogue"
+    "روبوت النواة" -> "Core Robot"
+    "مسافر الغروب" -> "Sunset Traveler"
+    "حارس القمر" -> "Moon Guard"
+    "صياد السموم" -> "Toxic Hunter"
+    "قائد العاصفة" -> "Storm Captain"
+    else -> name
+}
+
+private fun skinEnglishCategory(category: String): String = when (category) {
+    "الكل" -> "All"
+    "محاربون" -> "Warriors"
+    "نينجا" -> "Ninja"
+    "مستقبلي" -> "Futuristic"
+    "شخصيات" -> "Characters"
+    "خيالي" -> "Fantasy"
+    else -> category
+}
+
+@Composable
+private fun skinUi(arabic: String, english: String): String {
+    val language = LocalConfiguration.current.locales[0]?.language ?: "ar"
+    return if (language == "en") english else arabic
+}
+
 @Composable
 internal fun SkinHubScreen(onBack: () -> Unit) {
     var page by rememberSaveable { mutableStateOf("home") }
@@ -98,15 +139,15 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
         ) {
             Text(
                 if (page == "home") {
-                    "العودة إلى المزيد"
+                    skinUi("العودة إلى المزيد", "Back to More")
                 } else {
-                    "العودة إلى السكنات"
+                    skinUi("العودة إلى السكنات", "Back to Skins")
                 }
             )
         }
 
         Text(
-            "استوديو السكنات",
+            skinUi("استوديو السكنات", "Skin Studio"),
             color = Color(0xFFFFC857),
             fontSize = 25.sp,
             fontWeight = FontWeight.Black
@@ -117,7 +158,7 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
 
             "studio" -> {
                 Text(
-                    "صناعة السكنات",
+                    skinUi("صناعة السكنات", "Skin Creation"),
                     color = Color.White,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold
@@ -127,7 +168,7 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
 
             else -> {
                 Text(
-                    "اختر ما تريد فعله",
+                    skinUi("اختر ما تريد فعله", "Choose what you want to do"),
                     color = Color.White,
                     fontSize = 17.sp
                 )
@@ -141,14 +182,14 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
                 ) {
                     Column(Modifier.padding(18.dp)) {
                         Text(
-                            "🎭 مكتبة السكنات",
+                            skinUi("🎭 مكتبة السكنات", "🎭 Skin Library"),
                             color = Color.White,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "تصفح 20 سكنًا جاهزًا واختر مظهر شخصيتك.",
+                            skinUi("تصفح 20 سكنًا جاهزًا واختر مظهر شخصيتك.", "Browse 20 ready-made skins and choose your character appearance."),
                             color = Color.LightGray
                         )
                         Spacer(Modifier.height(14.dp))
@@ -159,7 +200,7 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
                                 containerColor = Color(0xFF00C878)
                             )
                         ) {
-                            Text("فتح المكتبة", color = Color.Black)
+                            Text(skinUi("فتح المكتبة", "Open Library"), color = Color.Black)
                         }
                     }
                 }
@@ -173,14 +214,14 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
                 ) {
                     Column(Modifier.padding(18.dp)) {
                         Text(
-                            "🎨 استوديو التصميم",
+                            skinUi("🎨 استوديو التصميم", "🎨 Design Studio"),
                             color = Color.White,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "اصنع سكنك الخاص وعدّل ألوانه بنفسك.",
+                            skinUi("اصنع سكنك الخاص وعدّل ألوانه بنفسك.", "Create your own skin and customize its colors."),
                             color = Color.LightGray
                         )
                         Spacer(Modifier.height(14.dp))
@@ -191,7 +232,7 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
                                 containerColor = Color(0xFFFFC857)
                             )
                         ) {
-                            Text("ابدأ التصميم", color = Color.Black)
+                            Text(skinUi("ابدأ التصميم", "Start Designing"), color = Color.Black)
                         }
                     }
                 }
@@ -203,6 +244,7 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
 @Composable
 private fun SkinLibraryContent() {
     val context = LocalContext.current
+    val language = LocalConfiguration.current.locales[0]?.language ?: "ar"
 
     var search by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable {
@@ -222,10 +264,9 @@ private fun SkinLibraryContent() {
     )
 
     val filteredSkins = skinItems.filter { skin ->
-        val matchesSearch = skin.name.contains(
-            search.trim(),
-            ignoreCase = true
-        )
+        val query = search.trim()
+        val matchesSearch = skin.name.contains(query, ignoreCase = true) ||
+            skinEnglishName(skin.name).contains(query, ignoreCase = true)
         val matchesCategory =
             selectedCategory == "الكل" ||
                 skin.category == selectedCategory
@@ -234,14 +275,14 @@ private fun SkinLibraryContent() {
     }
 
     Text(
-        "مكتبة السكنات",
+        skinUi("مكتبة السكنات", "Skin Library"),
         color = Color.White,
         fontSize = 21.sp,
         fontWeight = FontWeight.Bold
     )
 
     Text(
-        "20 سكنًا جاهزًا داخل التطبيق، ويمكن تصفحها دون إنترنت.",
+        skinUi("20 سكنًا جاهزًا داخل التطبيق، ويمكن تصفحها دون إنترنت.", "20 ready-made skins included in the app, available offline."),
         color = Color.LightGray,
         fontSize = 14.sp
     )
@@ -251,8 +292,8 @@ private fun SkinLibraryContent() {
         onValueChange = { search = it },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        label = { Text("ابحث عن سكن") },
-        placeholder = { Text("اكتب اسم السكن") }
+        label = { Text(skinUi("ابحث عن سكن", "Search skins")) },
+        placeholder = { Text(skinUi("اكتب اسم السكن", "Enter a skin name")) }
     )
 
     Row(
@@ -265,13 +306,13 @@ private fun SkinLibraryContent() {
             FilterChip(
                 selected = selectedCategory == category,
                 onClick = rememberSoundClick({ selectedCategory = category }),
-                label = { Text(category) }
+                label = { Text(if (language == "en") skinEnglishCategory(category) else category) }
             )
         }
     }
 
     Text(
-        "النتائج: ${filteredSkins.size} من 20",
+        skinUi("النتائج: ${filteredSkins.size} من 20", "Results: ${filteredSkins.size} of 20"),
         color = Color(0xFFFFC857),
         fontWeight = FontWeight.Bold
     )
@@ -297,7 +338,7 @@ private fun SkinLibraryContent() {
 
     if (filteredSkins.isEmpty()) {
         Text(
-            "لم نعثر على سكن بهذا الاسم.",
+            skinUi("لم نعثر على سكن بهذا الاسم.", "No skins found with this name."),
             color = Color.LightGray
         )
     }
@@ -314,14 +355,14 @@ private fun SkinLibraryContent() {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                "هل تريد سكنات أكثر؟",
+                skinUi("هل تريد سكنات أكثر؟", "Want more skins?"),
                 color = Color(0xFFFFC857),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
 
             Text(
-                "افتح The Skindex للبحث عن آلاف سكنات Minecraft.",
+                skinUi("افتح The Skindex للبحث عن آلاف سكنات Minecraft.", "Visit The Skindex to browse thousands of Minecraft skins."),
                 color = Color.LightGray
             )
 
@@ -338,7 +379,7 @@ private fun SkinLibraryContent() {
                     containerColor = Color(0xFF00C878)
                 )
             ) {
-                Text("فتح The Skindex", color = Color.Black)
+                Text(skinUi("فتح The Skindex", "Open The Skindex"), color = Color.Black)
             }
         }
     }
@@ -347,7 +388,7 @@ private fun SkinLibraryContent() {
         AlertDialog(
             onDismissRequest = { selectedSkin = null },
             title = {
-                Text(skin.name)
+                Text(if (language == "en") skinEnglishName(skin.name) else skin.name)
             },
             text = {
                 Column(
@@ -362,12 +403,12 @@ private fun SkinLibraryContent() {
                     )
 
                     Text(
-                        "التصنيف: ${skin.category}",
+                        skinUi("التصنيف: ${skin.category}", "Category: ${skinEnglishCategory(skin.category)}"),
                         color = Color.Gray
                     )
 
                     Text(
-                        "ملف PNG بمقاس 64×64",
+                        skinUi("ملف PNG بمقاس 64×64", "64×64 PNG file"),
                         color = Color.Gray
                     )
                 }
@@ -376,7 +417,7 @@ private fun SkinLibraryContent() {
                 TextButton(
                     onClick = rememberSoundClick({ selectedSkin = null })
                 ) {
-                    Text("إغلاق")
+                    Text(skinUi("إغلاق", "Close"))
                 }
             }
         )
@@ -389,6 +430,8 @@ private fun SkinLibraryCard(
     modifier: Modifier = Modifier,
     onPreview: () -> Unit
 ) {
+    val language = LocalConfiguration.current.locales[0]?.language ?: "ar"
+
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
@@ -409,14 +452,14 @@ private fun SkinLibraryCard(
             )
 
             Text(
-                skin.name,
+                if (language == "en") skinEnglishName(skin.name) else skin.name,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp
             )
 
             Text(
-                skin.category,
+                if (language == "en") skinEnglishCategory(skin.category) else skin.category,
                 color = Color.LightGray,
                 fontSize = 11.sp
             )
@@ -425,7 +468,7 @@ private fun SkinLibraryCard(
                 onClick = rememberSoundClick(onPreview),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("معاينة")
+                Text(skinUi("معاينة", "Preview"))
             }
         }
     }
@@ -460,7 +503,7 @@ private fun SkinPreviewImage(
         )
     } else {
         Text(
-            "تعذر تحميل الصورة",
+            skinUi("تعذر تحميل الصورة", "Unable to load image"),
             color = Color.LightGray,
             modifier = modifier
                 .background(

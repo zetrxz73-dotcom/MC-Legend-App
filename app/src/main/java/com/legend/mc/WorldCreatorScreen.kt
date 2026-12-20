@@ -77,27 +77,27 @@ fun WorldCreatorScreen(
             onClick = onBack,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("العودة إلى العوالم")
+            Text(MineHubStrings.text("creator_back"))
         }
 
         Spacer(Modifier.height(18.dp))
 
         Text(
-            if (initialConfig == null) "🌍 منشئ العوالم" else "✏️ تعديل إعدادات العالم",
+            if (initialConfig == null) MineHubStrings.text("creator_title_new") else MineHubStrings.text("creator_title_edit"),
             color = CreatorGold,
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold
         )
 
         Text(
-            "أنشئ إعدادات عالمك الخاص في Minecraft Bedrock",
+            MineHubStrings.text("creator_intro"),
             color = CreatorWhite,
             fontSize = 13.sp
         )
 
         Spacer(Modifier.height(20.dp))
 
-        CreatorSection("اسم العالم")
+        CreatorSection(MineHubStrings.text("creator_world_name"))
 
         OutlinedTextField(
             value = worldName,
@@ -106,20 +106,20 @@ fun WorldCreatorScreen(
                 showNameError = false
             },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("اكتب اسم العالم") },
+            label = { Text(MineHubStrings.text("creator_name_hint")) },
             singleLine = true,
             isError = showNameError
         )
 
         if (showNameError) {
             Text(
-                "يجب كتابة اسم العالم أولًا",
+                MineHubStrings.text("creator_name_error"),
                 color = Color.Red,
                 fontSize = 12.sp
             )
         }
 
-        CreatorSection("نوع العالم")
+        CreatorSection(MineHubStrings.text("creator_world_type"))
 
         CreatorOptions(
             options = worldTypes,
@@ -127,7 +127,7 @@ fun WorldCreatorScreen(
             onSelect = { worldType = it }
         )
 
-        CreatorSection("مستوى الصعوبة")
+        CreatorSection(MineHubStrings.text("creator_difficulty"))
 
         CreatorOptions(
             options = difficulties,
@@ -138,7 +138,7 @@ fun WorldCreatorScreen(
             }
         )
 
-        CreatorSection("نمط اللعب")
+        CreatorSection(MineHubStrings.text("creator_game_mode"))
 
         CreatorOptions(
             options = gameModes,
@@ -149,17 +149,17 @@ fun WorldCreatorScreen(
             }
         )
 
-        CreatorSection("بذرة العالم (Seed)")
+        CreatorSection(MineHubStrings.text("creator_seed"))
 
         OutlinedTextField(
             value = seed,
             onValueChange = { seed = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("اتركها فارغة لإنشاء بذرة عشوائية") },
+            label = { Text(MineHubStrings.text("creator_seed_hint")) },
             singleLine = true
         )
 
-        CreatorSection("وضع HARDCORE")
+        CreatorSection(MineHubStrings.text("creator_hardcore"))
 
         Card(
             colors = CardDefaults.cardColors(
@@ -174,7 +174,7 @@ fun WorldCreatorScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "🔥 عالم HARDCORE",
+                        MineHubStrings.text("creator_hardcore_title"),
                         color = CreatorGold,
                         fontWeight = FontWeight.Bold
                     )
@@ -190,7 +190,7 @@ fun WorldCreatorScreen(
                 }
 
                 Text(
-                    "وضع خاص للصعوبة الجنونية. سنجهز قواعد الموت الدائم والبقاء القاسي ضمن العالم.",
+                    MineHubStrings.text("creator_hardcore_desc"),
                     color = CreatorWhite,
                     fontSize = 12.sp,
                     lineHeight = 20.sp
@@ -198,7 +198,7 @@ fun WorldCreatorScreen(
 
                 if (difficulty != "جنوني" || gameMode != "Survival") {
                     Text(
-                        "يتطلب HARDCORE نمط Survival والصعوبة الجنونية",
+                        MineHubStrings.text("creator_hardcore_requirement"),
                         color = CreatorGold,
                         fontSize = 11.sp
                     )
@@ -234,7 +234,7 @@ fun WorldCreatorScreen(
             shape = RoundedCornerShape(14.dp)
         ) {
             Text(
-                if (initialConfig == null) "متابعة تجهيز العالم" else "حفظ التعديلات",
+                if (initialConfig == null) MineHubStrings.text("creator_continue") else MineHubStrings.text("creator_save_changes"),
                 color = Color.Black,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
@@ -245,9 +245,9 @@ fun WorldCreatorScreen(
 
         Text(
             if (initialConfig == null)
-                "بعد حفظ الإعدادات يمكنك إنشاء ملف .mcworld وتحديد مكان حفظه. التضاريس الخاصة بالأنواع المختلفة لم تُنفذ بعد."
+                MineHubStrings.text("creator_after_create")
             else
-                "عدّل الإعدادات ثم احفظها للاحتفاظ بالتغييرات.",
+                MineHubStrings.text("creator_after_edit"),
             color = CreatorWhite.copy(alpha = 0.65f),
             fontSize = 11.sp,
             lineHeight = 18.sp
@@ -281,8 +281,22 @@ private fun CreatorOptions(
             FilterChip(
                 selected = selected == option,
                 onClick = { onSelect(option) },
-                label = { Text(option) }
+                label = { Text(creatorOptionLabel(option)) }
             )
         }
     }
+}
+
+
+@Composable
+private fun creatorOptionLabel(option: String): String = when (option) {
+    "عالم الجزر" -> MineHubStrings.text("type_islands")
+    "عالم الممالك" -> MineHubStrings.text("type_kingdoms")
+    "عالم الغابات" -> MineHubStrings.text("type_forest")
+    "عالم البقاء" -> MineHubStrings.text("type_survival")
+    "عالم الكهوف" -> MineHubStrings.text("type_caves")
+    "عادي" -> MineHubStrings.text("difficulty_normal")
+    "صعب" -> MineHubStrings.text("difficulty_hard")
+    "جنوني" -> MineHubStrings.text("difficulty_insane")
+    else -> option
 }

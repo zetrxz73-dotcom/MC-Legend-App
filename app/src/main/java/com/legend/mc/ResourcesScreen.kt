@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,10 +27,32 @@ private data class ResourcePack(
     val url: String
 )
 
+private fun resourceEnglishCategory(category: String): String = when (category) {
+    "الكل" -> "All"
+    "تحسين الرؤية" -> "Vision Enhancement"
+    "الخامات" -> "Ores"
+    "تحسين المظهر" -> "Visual Enhancement"
+    else -> category
+}
+
+private fun resourceEnglishDescription(name: String): String = when (name) {
+    "Ultimate Night Vision" ->
+        "Improves visibility in caves and dark areas without potions or commands."
+    "Glowing Ores" ->
+        "Highlights ores with a glow to help you while mining and exploring."
+    "Bare Bones & Stuff" ->
+        "A visual style inspired by Minecraft videos. Requires Actions & Stuff and Bare Bones packs."
+    else -> ""
+}
+
+private fun resourceUi(arabic: String, english: String, language: String): String =
+    if (language == "en") english else arabic
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResourcesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val language = LocalConfiguration.current.locales[0]?.language ?: "ar"
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("الكل") }
 
@@ -62,8 +85,10 @@ fun ResourcesScreen(onBack: () -> Unit) {
         val query = searchQuery.trim()
         val matchesSearch = query.isEmpty() ||
             pack.name.contains(query, ignoreCase = true) ||
-            pack.description.contains(query, ignoreCase = true) ||
-            pack.category.contains(query, ignoreCase = true)
+            if (language == "en") resourceEnglishDescription(pack.name).ifBlank { pack.description } else pack.description.contains(query, ignoreCase = true) ||
+            resourceEnglishDescription(pack.name).contains(query, ignoreCase = true) ||
+            pack.category.contains(query, ignoreCase = true) ||
+            resourceEnglishCategory(pack.category).contains(query, ignoreCase = true)
         matchesCategory && matchesSearch
     }
 
@@ -78,20 +103,20 @@ fun ResourcesScreen(onBack: () -> Unit) {
             onClick = rememberSoundClick(onBack),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("العودة إلى المزيد")
+            Text(resourceUi("العودة إلى المزيد", "Back to More", language))
         }
 
         Spacer(Modifier.height(18.dp))
 
         Text(
-            "🧱 مكتبة حزم الموارد",
+            resourceUi("🧱 مكتبة حزم الموارد", "🧱 Resource Pack Library", language),
             color = Color(0xFFFFC857),
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold
         )
 
         Text(
-            "حزم موارد Minecraft Bedrock",
+            resourceUi("حزم موارد Minecraft Bedrock", "Minecraft Bedrock Resource Packs", language),
             color = Color(0xFFB8C5BD),
             fontSize = 14.sp
         )
@@ -103,7 +128,7 @@ fun ResourcesScreen(onBack: () -> Unit) {
             shape = RoundedCornerShape(14.dp)
         ) {
             Text(
-                "اختر الحزمة لفتح صفحتها الأصلية. التنزيل والتثبيت يتمان من المصدر الخارجي، وتأكد من توافق الحزمة مع إصدار Minecraft Bedrock لديك قبل تثبيتها.",
+                resourceUi("اختر الحزمة لفتح صفحتها الأصلية. التنزيل والتثبيت يتمان من المصدر الخارجي، وتأكد من توافق الحزمة مع إصدار Minecraft Bedrock لديك قبل تثبيتها.", "Select a pack to open its original page. Downloading and installation are handled by the external source. Check that the pack is compatible with your Minecraft Bedrock version before installing it.", language),
                 color = Color.White,
                 modifier = Modifier.padding(14.dp),
                 fontSize = 14.sp,
@@ -118,8 +143,8 @@ fun ResourcesScreen(onBack: () -> Unit) {
             onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("ابحث عن حزمة موارد") },
-            placeholder = { Text("الاسم أو الوصف أو التصنيف") },
+            label = { Text(resourceUi("ابحث عن حزمة موارد", "Search resource packs", language)) },
+            placeholder = { Text(resourceUi("الاسم أو الوصف أو التصنيف", "Name, description, or category", language)) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
@@ -134,7 +159,7 @@ fun ResourcesScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(10.dp))
 
         Text(
-            "التصنيفات",
+            resourceUi("التصنيفات", "Categories", language),
             color = Color(0xFFFFC857),
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp
@@ -152,7 +177,7 @@ fun ResourcesScreen(onBack: () -> Unit) {
                 FilterChip(
                     selected = selectedCategory == category,
                     onClick = rememberSoundClick({ selectedCategory = category }),
-                    label = { Text(category) },
+                    label = { Text(if (language == "en") resourceEnglishCategory(category) else category) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = Color(0xFF176B43),
                         selectedLabelColor = Color.White,
@@ -171,7 +196,7 @@ fun ResourcesScreen(onBack: () -> Unit) {
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    "لا توجد حزم تطابق بحثك. جرّب كلمة أخرى أو اختر تصنيف الكل.",
+                    resourceUi("لا توجد حزم تطابق بحثك. جرّب كلمة أخرى أو اختر تصنيف الكل.", "No packs match your search. Try another word or select All.", language),
                     color = Color.White,
                     modifier = Modifier.padding(16.dp),
                     fontSize = 14.sp
@@ -197,7 +222,7 @@ fun ResourcesScreen(onBack: () -> Unit) {
                         Spacer(Modifier.height(7.dp))
 
                         Text(
-                            pack.description,
+                            if (language == "en") resourceEnglishDescription(pack.name).ifBlank { pack.description } else pack.description,
                             color = Color.White,
                             fontSize = 14.sp,
                             lineHeight = 21.sp
@@ -206,13 +231,13 @@ fun ResourcesScreen(onBack: () -> Unit) {
                         Spacer(Modifier.height(10.dp))
 
                         Text(
-                            "التصنيف: ${pack.category}",
+                            resourceUi("التصنيف: ${pack.category}", "Category: ${resourceEnglishCategory(pack.category)}", language),
                             color = Color(0xFF8FE0AE),
                             fontSize = 13.sp
                         )
 
                         Text(
-                            "التوافق: تحقق من صفحة الحزمة لمعرفة الإصدارات المدعومة.",
+                            resourceUi("التوافق: تحقق من صفحة الحزمة لمعرفة الإصدارات المدعومة.", "Compatibility: Check the pack page for supported versions.", language),
                             color = Color(0xFFB8C5BD),
                             fontSize = 13.sp
                         )
@@ -227,13 +252,13 @@ fun ResourcesScreen(onBack: () -> Unit) {
                                 } catch (_: ActivityNotFoundException) {
                                     Toast.makeText(
                                         context,
-                                        "لا يوجد تطبيق لفتح الرابط. ثبّت متصفحًا ثم حاول مجددًا.",
+                                        resourceUi("لا يوجد تطبيق لفتح الرابط. ثبّت متصفحًا ثم حاول مجددًا.", "No app is available to open this link. Install a browser and try again.", language),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 } catch (_: Exception) {
                                     Toast.makeText(
                                         context,
-                                        "تعذّر فتح صفحة الحزمة. حاول مرة أخرى.",
+                                        resourceUi("تعذّر فتح صفحة الحزمة. حاول مرة أخرى.", "Could not open the pack page. Please try again.", language),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
@@ -241,7 +266,7 @@ fun ResourcesScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16834A))
                         ) {
-                            Text("فتح صفحة الحزمة")
+                            Text(resourceUi("فتح صفحة الحزمة", "Open Pack Page", language))
                         }
                     }
                 }

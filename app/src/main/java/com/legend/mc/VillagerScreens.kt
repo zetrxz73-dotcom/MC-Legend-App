@@ -58,6 +58,93 @@ private val farmerTrades = listOf(
     )
 )
 
+
+@Composable
+private fun farmerTradeItem(value: String): String {
+    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language ?: "ar"
+    if (language != "en") return value
+
+    val translations = mapOf(
+        "قمح" to "Wheat",
+        "بطاطس" to "Potatoes",
+        "جزرة" to "Carrot",
+        "شمندر" to "Beetroot",
+        "زمرد واحد" to "1 Emerald",
+        "أرغفة خبز" to "Bread",
+        "قرع" to "Pumpkin",
+        "فطائر قرع" to "Pumpkin Pies",
+        "تفاحات" to "Apples",
+        "بطيخ" to "Melon",
+        "زمردات" to "Emeralds",
+        "قطعة بسكويت" to "Cookies",
+        "حساء مريب" to "Suspicious Stew",
+        "كعكة واحدة" to "1 Cake",
+        "جزرات ذهبية" to "Golden Carrots",
+        "شرائح بطيخ لامعة" to "Glistering Melon Slices"
+    )
+
+    if (value in translations) return translations[value]
+
+    for ((arabic, english) in translations) {
+        if (value.endsWith(arabic)) {
+            return value.removeSuffix(arabic).trim() + " " + english
+        }
+    }
+
+    return value
+}
+
+@Composable
+private fun farmerLevelLabel(level: String): String = when (level) {
+    "مبتدئ" -> MineHubStrings.text("villager_level_beginner")
+    "متدرب" -> MineHubStrings.text("villager_level_apprentice")
+    "رحّالة" -> MineHubStrings.text("villager_level_journeyman")
+    "خبير" -> MineHubStrings.text("villager_level_expert")
+    "أستاذ" -> MineHubStrings.text("villager_level_master")
+    else -> level
+}
+
+@Composable
+private fun villagerTradeLabel(trade: String): String {
+    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language ?: "ar"
+    if (language != "en") return trade
+
+    val translations = mapOf(
+        "يشتري 24 ورقة مقابل زمرد واحد." to "Buys 24 paper for 1 emerald.",
+        "يبيع رف كتب مقابل 9 زمردات، أو كتابًا مسحورًا عشوائيًا مقابل زمرد وكتاب." to "Sells a bookshelf for 9 emeralds, or a random enchanted book for 1 emerald and a book.",
+        "يشتري 4 كتب مقابل زمرد واحد." to "Buys 4 books for 1 emerald.",
+        "يبيع فانوسًا مقابل زمرد واحد، أو كتابًا مسحورًا عشوائيًا مقابل زمرد وكتاب." to "Sells a lantern for 1 emerald, or a random enchanted book for 1 emerald and a book.",
+        "يشتري 5 أصباغ مقابل زمرد واحد." to "Buys 5 dyes for 1 emerald.",
+        "يبيع 4 قطع زجاج مقابل زمرد واحد، أو كتابًا مسحورًا عشوائيًا مقابل زمرد وكتاب." to "Sells 4 glass blocks for 1 emerald, or a random enchanted book for 1 emerald and a book.",
+        "يشتري كتابًا وريشة (Book and Quill) مقابل زمرد واحد." to "Buys a book and quill for 1 emerald.",
+        "يبيع بوصلة مقابل 4 زمردات، أو ساعة مقابل 5 زمردات، أو كتابًا مسحورًا عشوائيًا مقابل زمرد وكتاب." to "Sells a compass for 4 emeralds, a clock for 5 emeralds, or a random enchanted book for 1 emerald and a book.",
+        "يبيع شمعة حمراء أو شمعة صفراء مقابل 3 زمردات." to "Sells a red or yellow candle for 3 emeralds.",
+        "يشتري 15 فحمًا مقابل زمرد واحد." to "Buys 15 coal for 1 emerald.",
+        "يبيع فأسًا حجرية أو مجرفة حجرية أو معولًا حجريًا أو معزقة حجرية مقابل زمرد واحد لكل أداة." to "Sells a stone axe, shovel, pickaxe, or hoe for 1 emerald each.",
+        "يشتري 4 سبائك حديد مقابل زمرد واحد." to "Buys 4 iron ingots for 1 emerald.",
+        "يبيع جرسًا مقابل 36 زمردًا." to "Sells a bell for 36 emeralds.",
+        "يشتري 30 صوانًا مقابل زمرد واحد." to "Buys 30 flint for 1 emerald.",
+        "يبيع فأسًا حديدية مسحورة مقابل زمرد واحد، أو مجرفة حديدية مسحورة مقابل زمردين، أو معولًا حديديًا مسحورًا مقابل 3 زمردات، أو معزقة ماسية مقابل 4 زمردات." to "Sells an enchanted iron axe for 1 emerald, an enchanted iron shovel for 2, an enchanted iron pickaxe for 3, or a diamond hoe for 4 emeralds.",
+        "يشتري ألماسة واحدة مقابل زمرد واحد." to "Buys 1 diamond for 1 emerald.",
+        "يبيع فأسًا ماسية مسحورة مقابل 12 زمردًا، أو مجرفة ماسية مقابل 5 زمردات." to "Sells an enchanted diamond axe for 12 emeralds, or a diamond shovel for 5 emeralds.",
+        "يبيع معولًا ماسيًا مسحورًا مقابل 13 زمردًا." to "Sells an enchanted diamond pickaxe for 13 emeralds.",
+        "يبيع فأسًا حديدية مقابل 3 زمردات، أو سيفًا حديديًا مسحورًا مقابل زمردين." to "Sells an iron axe for 3 emeralds, or an enchanted iron sword for 2 emeralds.",
+        "يشتري 24 صوانًا مقابل زمرد واحد." to "Buys 24 flint for 1 emerald.",
+        "يبيع فأسًا ماسية مسحورة عشوائيًا مقابل 12 زمردًا." to "Sells a randomly enchanted diamond axe for 12 emeralds.",
+        "يبيع سيفًا ماسيًا مسحورًا عشوائيًا مقابل 8 زمردات." to "Sells a randomly enchanted diamond sword for 8 emeralds.",
+        "يبيع خريطة فارغة مقابل 7 زمردات." to "Sells an empty map for 7 emeralds.",
+        "يشتري 11 لوح زجاج مقابل زمرد واحد." to "Buys 11 glass panes for 1 emerald.",
+        "يبيع خريطة استكشاف مقابل 8 زمردات وبوصلة؛ يختار القروي نوع الخريطة من مجموعة عروض هذا المستوى." to "Sells an explorer map for 8 emeralds and a compass; the villager randomly selects the map type from this level's offers.",
+        "يبيع خرائط استكشاف مقابل 12 أو 13 زمردًا وبوصلة، وتحدد الخريطة موقع بنية معينة." to "Sells explorer maps for 12 or 13 emeralds and a compass; each map locates a specific structure.",
+        "يبيع إطار عنصر مقابل 7 زمردات." to "Sells an item frame for 7 emeralds.",
+        "يبيع راية مقابل زمردين؛ يتغير لون الراية بحسب العرض." to "Sells a banner for 2 emeralds; its color varies by offer.",
+        "يبيع نمط راية الكرة الأرضية (Globe Banner Pattern) مقابل 8 زمردات." to "Sells the Globe Banner Pattern for 8 emeralds.",
+        "يبيع خريطة استكشاف تحدد موقع بنية مقابل 14 زمردًا وبوصلة." to "Sells an explorer map locating a structure for 14 emeralds and a compass."
+    )
+
+    return translations[trade] ?: trade
+}
+
 @Composable
 fun FarmerTradeScreen(onBack: () -> Unit) {
     var selectedLevel by remember { mutableIntStateOf(0) }
@@ -79,7 +166,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
             onClick = rememberSoundClick(onBack),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("العودة إلى المزيد")
+            Text(MineHubStrings.text("villager_back"))
         }
 
         Spacer(Modifier.height(18.dp))
@@ -93,7 +180,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
         )
 
         Text(
-            "🌾 تجارة القروي المزارع",
+            MineHubStrings.text("villager_farmer_title"),
             color = white,
             fontSize = 20.sp,
             modifier = Modifier
@@ -112,7 +199,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
         ) {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    "معلومات المهنة",
+                    MineHubStrings.text("villager_info"),
                     color = gold,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold
@@ -121,17 +208,17 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    "محطة العمل: السمّادة (Composter)",
+                    MineHubStrings.text("villager_workstation") + ": Composter",
                     color = white
                 )
 
                 Text(
-                    "الإصدار المعتمد: Minecraft Bedrock",
+                    MineHubStrings.text("villager_reference") + ": Minecraft Bedrock",
                     color = white
                 )
 
                 Text(
-                    "عدد المستويات: 5 مستويات",
+                    MineHubStrings.text("villager_levels_count"),
                     color = white
                 )
             }
@@ -140,7 +227,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(20.dp))
 
         Text(
-            "اختر مستوى المزارع",
+            MineHubStrings.text("villager_farmer_choose"),
             color = gold,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold
@@ -165,7 +252,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
-                    "المستوى ${index + 1} - $level",
+                    MineHubStrings.text("villager_level") + " ${index + 1} - " + farmerLevelLabel(level),
                     fontSize = 16.sp
                 )
             }
@@ -174,14 +261,14 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(18.dp))
 
         Text(
-            "صفقات المستوى: ${farmerLevels[selectedLevel]}",
+            MineHubStrings.text("villager_level_trades") + ": " + farmerLevelLabel(farmerLevels[selectedLevel]),
             color = gold,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
         )
 
         Text(
-            "العروض الممكنة لهذا المستوى",
+            MineHubStrings.text("villager_farmer_offers"),
             color = gray,
             fontSize = 13.sp,
             modifier = Modifier.padding(
@@ -202,7 +289,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
             ) {
                 Column(Modifier.padding(15.dp)) {
                     Text(
-                        "الصفقة ${index + 1}",
+                        MineHubStrings.text("villager_trade") + " ${index + 1}",
                         color = gold,
                         fontWeight = FontWeight.Bold
                     )
@@ -210,37 +297,37 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
 
                     Text(
-                        "أنت تعطي: ${trade.playerGives}",
+                        MineHubStrings.text("villager_give") + ": ${farmerTradeItem(trade.playerGives)}",
                         color = white,
                         fontSize = 15.sp
                     )
 
                     Text(
-                        "أنت تحصل على: ${trade.playerGets}",
+                        MineHubStrings.text("villager_get") + ": ${farmerTradeItem(trade.playerGets)}",
                         color = white,
                         fontSize = 15.sp
                     )
 
                     Text(
-                        "خانة العرض: ${trade.slot}",
+                        MineHubStrings.text("villager_slot") + ": ${trade.slot}",
                         color = gray,
                         fontSize = 13.sp
                     )
 
                     Text(
-                        "احتمال اختيار العرض: ${trade.probability}",
+                        MineHubStrings.text("villager_probability") + ": ${trade.probability}",
                         color = gray,
                         fontSize = 13.sp
                     )
 
                     Text(
-                        "عدد الاستخدامات قبل نفاد المخزون: ${trade.maxUses}",
+                        MineHubStrings.text("villager_max_uses") + ": ${trade.maxUses}",
                         color = gray,
                         fontSize = 13.sp
                     )
 
                     Text(
-                        "خبرة القروي من الصفقة: ${trade.villagerXp}",
+                        MineHubStrings.text("villager_xp") + ": ${trade.villagerXp}",
                         color = gray,
                         fontSize = 13.sp
                     )
@@ -259,7 +346,7 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
         ) {
             Column(Modifier.padding(15.dp)) {
                 Text(
-                    "ملاحظات مهمة",
+                    MineHubStrings.text("villager_notes"),
                     color = gold,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
@@ -268,22 +355,22 @@ fun FarmerTradeScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    "• بعض الصفقات تظهر عشوائيًا عند إنشاء عروض القروي.",
+                    MineHubStrings.text("villager_farmer_note_1"),
                     color = white
                 )
 
                 Text(
-                    "• فتح المستويات التالية يحتاج إلى إتمام الصفقات.",
+                    MineHubStrings.text("villager_farmer_note_2"),
                     color = white
                 )
 
                 Text(
-                    "• قد تتغير الأسعار بسبب عوامل اللعبة والخصومات.",
+                    MineHubStrings.text("villager_farmer_note_3"),
                     color = white
                 )
 
                 Text(
-                    "• هذه بيانات العروض الأساسية وليست ضمانًا لظهور كل صفقة.",
+                    MineHubStrings.text("villager_farmer_note_4"),
                     color = white
                 )
             }
@@ -325,7 +412,7 @@ private fun VillagerGuideScreen(
             onClick = rememberSoundClick(onBack),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("العودة إلى المزيد")
+            Text(MineHubStrings.text("villager_back"))
         }
 
         Spacer(Modifier.height(18.dp))
@@ -355,22 +442,22 @@ private fun VillagerGuideScreen(
         ) {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    "معلومات المهنة",
+                    MineHubStrings.text("villager_info"),
                     color = gold,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("محطة العمل: $workstation", color = white)
-                Text("مرجع البيانات: Minecraft Bedrock 1.26.70.26", color = white)
-                Text("عدد المستويات: 5", color = white)
+                Text(MineHubStrings.text("villager_workstation") + ": $workstation", color = white)
+                Text(MineHubStrings.text("villager_reference") + ": Minecraft Bedrock 1.26.70.26", color = white)
+                Text(MineHubStrings.text("villager_levels_count"), color = white)
             }
         }
 
         Spacer(Modifier.height(20.dp))
 
         Text(
-            "اختر مستوى القروي",
+            MineHubStrings.text("villager_choose_level"),
             color = gold,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold
@@ -390,21 +477,21 @@ private fun VillagerGuideScreen(
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("المستوى ${index + 1} - ${level.name}")
+                Text(MineHubStrings.text("villager_level") + " ${index + 1} - " + farmerLevelLabel(level.name))
             }
         }
 
         Spacer(Modifier.height(18.dp))
 
         Text(
-            "صفقات ${levels[selectedLevel].name}",
+            MineHubStrings.text("villager_level_trades") + " " + farmerLevelLabel(levels[selectedLevel].name),
             color = gold,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
         )
 
         Text(
-            "العروض المعروفة في هذا المستوى",
+            MineHubStrings.text("villager_known_offers"),
             color = gray,
             fontSize = 13.sp,
             modifier = Modifier.padding(vertical = 8.dp)
@@ -420,12 +507,12 @@ private fun VillagerGuideScreen(
             ) {
                 Column(Modifier.padding(15.dp)) {
                     Text(
-                        "العرض ${index + 1}",
+                        MineHubStrings.text("villager_offer") + " ${index + 1}",
                         color = gold,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(7.dp))
-                    Text(trade, color = white, fontSize = 15.sp, lineHeight = 23.sp)
+                    Text(villagerTradeLabel(trade), color = white, fontSize = 15.sp, lineHeight = 23.sp)
                 }
             }
         }
@@ -439,34 +526,34 @@ private fun VillagerGuideScreen(
         ) {
             Column(Modifier.padding(15.dp)) {
                 Text(
-                    "ملاحظات مهمة",
+                    MineHubStrings.text("villager_notes"),
                     color = gold,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "• هذه المعلومات خاصة بإصدار Bedrock وليست Java.",
+                    MineHubStrings.text("villager_note_bedrock"),
                     color = white
                 )
                 Text(
-                    "• لا تظهر جميع العروض الممكنة بالضرورة؛ يختار القروي بعض العروض عند فتح المستوى.",
+                    MineHubStrings.text("villager_note_random"),
                     color = white
                 )
                 Text(
-                    "• تختلف الأسعار بحسب الطلب والسمعة والخصومات.",
+                    MineHubStrings.text("villager_note_prices"),
                     color = white
                 )
                 Text(
-                    "• يحتاج القروي إلى سرير قريب وإمكانية الوصول إلى محطة عمله لاستعادة العروض.",
+                    MineHubStrings.text("villager_note_bed"),
                     color = white
                 )
                 Text(
-                    "• يستطيع القروي إعادة تعبئة عروضه حتى مرتين يوميًا عند العمل.",
+                    MineHubStrings.text("villager_note_restock"),
                     color = white
                 )
                 Text(
-                    "• لم نعرض كميات أو احتمالات غير مؤكدة.",
+                    MineHubStrings.text("villager_note_uncertain"),
                     color = white
                 )
             }
@@ -479,8 +566,8 @@ private fun VillagerGuideScreen(
 @Composable
 fun LibrarianTradeScreen(onBack: () -> Unit) {
     VillagerGuideScreen(
-        title = "📚 تجارة أمين المكتبة",
-        workstation = "منصة القراءة (Lectern)",
+        title = "📚 " + MineHubStrings.text("villager_librarian"),
+        workstation = MineHubStrings.text("villager_librarian_station"),
         onBack = onBack,
         levels = listOf(
             VillagerLevelTrades("مبتدئ", listOf(
@@ -555,8 +642,8 @@ fun SmithTradeScreen(onBack: () -> Unit) {
 
     if (selectedProfession == 0) {
         VillagerGuideScreen(
-            title = "⚒️ تجارة صانع الأدوات",
-            workstation = "طاولة الحدادة (Smithing Table)",
+            title = "⚒️ " + MineHubStrings.text("villager_toolsmith_title"),
+            workstation = MineHubStrings.text("villager_toolsmith_station"),
             levels = toolsmithLevels,
             onBack = { selectedProfession = -1 }
         )
@@ -565,8 +652,8 @@ fun SmithTradeScreen(onBack: () -> Unit) {
 
     if (selectedProfession == 1) {
         VillagerGuideScreen(
-            title = "⚔️ تجارة صانع الأسلحة",
-            workstation = "حجر الجلخ (Grindstone)",
+            title = "⚔️ " + MineHubStrings.text("villager_weaponsmith_title"),
+            workstation = MineHubStrings.text("villager_weaponsmith_station"),
             levels = weaponsmithLevels,
             onBack = { selectedProfession = -1 }
         )
@@ -583,7 +670,7 @@ fun SmithTradeScreen(onBack: () -> Unit) {
             onClick = rememberSoundClick(onBack),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("العودة إلى المزيد")
+            Text(MineHubStrings.text("villager_back"))
         }
 
         Spacer(Modifier.height(20.dp))
@@ -597,7 +684,7 @@ fun SmithTradeScreen(onBack: () -> Unit) {
         )
 
         Text(
-            "اختر مهنة القروي",
+            MineHubStrings.text("villager_choose_profession"),
             color = Color(0xFFF4F4F4),
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
@@ -616,7 +703,7 @@ fun SmithTradeScreen(onBack: () -> Unit) {
             )
         ) {
             Text(
-                "⚒️ صانع الأدوات",
+                "⚒️ " + MineHubStrings.text("villager_toolsmith"),
                 color = Color(0xFFF4F4F4),
                 fontSize = 18.sp
             )
@@ -632,7 +719,7 @@ fun SmithTradeScreen(onBack: () -> Unit) {
             )
         ) {
             Text(
-                "⚔️ صانع الأسلحة",
+                "⚔️ " + MineHubStrings.text("villager_weaponsmith"),
                 color = Color(0xFFF4F4F4),
                 fontSize = 18.sp
             )
@@ -643,8 +730,8 @@ fun SmithTradeScreen(onBack: () -> Unit) {
 @Composable
 fun CartographerTradeScreen(onBack: () -> Unit) {
     VillagerGuideScreen(
-        title = "🗺️ تجارة رسّام الخرائط",
-        workstation = "طاولة رسم الخرائط (Cartography Table)",
+        title = "🗺️ " + MineHubStrings.text("villager_cartographer"),
+        workstation = MineHubStrings.text("villager_cartographer_station"),
         onBack = onBack,
         levels = listOf(
             VillagerLevelTrades("مبتدئ", listOf(

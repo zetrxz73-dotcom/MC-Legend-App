@@ -114,11 +114,11 @@ private fun MCApp() {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
     val tabs = listOf(
-        Triple("الرئيسية", "⌂", 0),
-        Triple("الأوامر", "⌘", 1),
-        Triple("المساعد", "✦", 2),
-        Triple("العالم", "🌍", 3),
-        Triple("المزيد", "☰", 4)
+        Triple(MineHubStrings.text("home"), "⌂", 0),
+        Triple(MineHubStrings.text("commands"), "⌘", 1),
+        Triple(MineHubStrings.text("assistant"), "✦", 2),
+        Triple(MineHubStrings.text("world"), "🌍", 3),
+        Triple(MineHubStrings.text("more"), "☰", 4)
     )
 
     Scaffold(
@@ -257,7 +257,7 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
             .fillMaxSize()
             .padding(horizontal = 18.dp)
     ) {
-        item { Header("مرحبًا بك في عالم الأساطير") }
+        item { Header(MineHubStrings.text("home_header")) }
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF15382A)),
@@ -266,14 +266,14 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
             ) {
                 Column(Modifier.padding(20.dp)) {
                     Text(
-                        "مرحبًا أيها الأسطوري!",
+                        MineHubStrings.text("home_welcome"),
                         color = Gold,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "اكتشف الأوامر والمودات والعوالم، واصنع مغامرتك الخاصة.",
+                        MineHubStrings.text("home_intro"),
                         color = WhiteText,
                         fontSize = 13.sp
                     )
@@ -282,51 +282,51 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
                         onClick = rememberSoundClick({ onNavigate(1) }),
                         colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                     ) {
-                        Text("اكتشف الأوامر", color = Color.Black)
+                        Text(MineHubStrings.text("discover_commands"), color = Color.Black)
                     }
                 }
             }
         }
-        item { SectionTitle("اكتشف أقسام التطبيق") }
+        item { SectionTitle(MineHubStrings.text("home_sections")) }
         item {
             FeatureCard(
                 "⌘",
-                "مكتبة الأوامر",
-                "أوامر ماين كرافت مع الشرح والنسخ"
+                MineHubStrings.text("feature_commands"),
+                MineHubStrings.text("feature_commands_desc")
             ) { onNavigate(1) }
         }
         item {
             FeatureCard(
                 "✦",
-                "المساعد الأسطوري",
-                "اسأل عن الأوامر وطريقة استخدامها"
+                MineHubStrings.text("feature_assistant"),
+                MineHubStrings.text("feature_assistant_desc")
             ) { onNavigate(2) }
         }
         item {
             FeatureCard(
                 "🌍",
-                "العوالم والتحديات",
-                "أفكار مغامرات وتحديات جديدة"
+                MineHubStrings.text("feature_worlds"),
+                MineHubStrings.text("feature_worlds_desc")
             ) { onNavigate(3) }
         }
         item {
             FeatureCard(
                 "🧑‍🌾",
-                "القرويون والتجارة",
-                "تعرف على المهن والصفقات"
+                MineHubStrings.text("feature_villagers"),
+                MineHubStrings.text("feature_villagers_desc")
             ) { onNavigate(4) }
         }
         item {
             FeatureCard(
                 "🎨",
-                "السكنات والموارد",
-                "قسم مخصص للسكنات وحزم الموارد"
+                MineHubStrings.text("feature_skins"),
+                MineHubStrings.text("feature_skins_desc")
             ) { onNavigate(4) }
         }
         item {
             Spacer(Modifier.height(20.dp))
             Text(
-                "MineHub • اصنع أسطورتك",
+                MineHubStrings.text("home_footer"),
                 color = GrayText,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -339,17 +339,17 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
 @Composable
 private fun CommandsScreen() {
     var search by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf("الكل") }
+    var selectedCategory by rememberSaveable { mutableStateOf("__ALL__") }
     val clipboard = LocalClipboardManager.current
 
-    val categories = listOf("الكل") + CommandLibrary.categories
+    val categories = listOf(MineHubStrings.text("all")) + CommandLibrary.categories
     val searchedCommands = if (search.isBlank()) {
         commandLibrary
     } else {
         CommandLibrary.search(search, limit = commandLibrary.size)
     }
     val filteredCommands = searchedCommands.filter { command ->
-        selectedCategory == "الكل" || command.category == selectedCategory
+        selectedCategory == "__ALL__" || command.category == selectedCategory
     }
 
     Column(
@@ -357,12 +357,12 @@ private fun CommandsScreen() {
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
-        Header("مكتبة أوامر ماين كرافت")
+        Header(MineHubStrings.text("commands_header"))
         OutlinedTextField(
             value = search,
             onValueChange = { search = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("ابحث عن أمر...") },
+            label = { Text(MineHubStrings.text("search_command")) },
             singleLine = true,
             shape = RoundedCornerShape(15.dp)
         )
@@ -375,8 +375,8 @@ private fun CommandsScreen() {
         ) {
             categories.forEach { category ->
                 FilterChip(
-                    selected = selectedCategory == category,
-                    onClick = rememberSoundClick({ selectedCategory = category }),
+                    selected = if (category == MineHubStrings.text("all")) selectedCategory == "__ALL__" else selectedCategory == category,
+                    onClick = rememberSoundClick({ selectedCategory = if (category == MineHubStrings.text("all")) "__ALL__" else category }),
                     label = { Text(category) }
                 )
             }
@@ -399,7 +399,7 @@ private fun CommandsScreen() {
             if (filteredCommands.isEmpty()) {
                 item {
                     Text(
-                        "لا توجد أوامر مطابقة للبحث.",
+                        MineHubStrings.text("no_commands_found"),
                         color = GrayText,
                         modifier = Modifier.padding(20.dp)
                     )
@@ -444,21 +444,21 @@ private fun AssistantScreen() {
             .verticalScroll(rememberScrollState())
             .padding(18.dp)
     ) {
-        Header("المساعد الأسطوري")
+        Header(MineHubStrings.text("assistant_header"))
         Card(
             colors = CardDefaults.cardColors(containerColor = CardColor),
             shape = RoundedCornerShape(20.dp)
         ) {
             Column(Modifier.padding(18.dp)) {
                 Text(
-                    "✦ مساعد MineHub",
+                    MineHubStrings.text("assistant_title"),
                     color = Gold,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "اكتب ما تريد فعله في ماين كرافت، وسأبحث لك في مكتبة الشروحات المحلية.",
+                    MineHubStrings.text("assistant_intro"),
                     color = GrayText
                 )
                 Spacer(Modifier.height(15.dp))
@@ -466,7 +466,7 @@ private fun AssistantScreen() {
                     value = question,
                     onValueChange = { question = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("مثال: كيف أحصل على ألماس؟") }
+                    label = { Text(MineHubStrings.text("assistant_placeholder")) }
                 )
                 Spacer(Modifier.height(12.dp))
                 Button(
@@ -474,38 +474,38 @@ private fun AssistantScreen() {
                         val query = question.trim()
                         val found = CommandLibrary.search(query, limit = 3)
                         answer = when {
-                            query.isBlank() -> "اكتب سؤالك أولًا، مثل: كيف أغيّر الوقت؟"
+                            query.isBlank() -> MineHubStrings.text("assistant_empty")
                             found.isNotEmpty() -> found.joinToString("\n\n") {
                                 "${it.name}\n${it.command}\n${it.description}"
                             }
-                            else -> "لم أجد إجابة مطابقة في المكتبة الحالية. جرّب كلمات مثل: الوقت، الطقس، الألماس، القروي أو الطيران."
+                            else -> MineHubStrings.text("assistant_no_answer")
                         }
                     }),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                 ) {
-                    Text("اشرح لي", color = Color.Black)
+                    Text(MineHubStrings.text("assistant_ask"), color = Color.Black)
                 }
                 if (answer.isNotEmpty()) {
                     Spacer(Modifier.height(18.dp))
-                    Text("الشرح:", color = Emerald, fontWeight = FontWeight.Bold)
+                    Text(MineHubStrings.text("assistant_answer"), color = Emerald, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Text(answer, color = WhiteText)
                 }
             }
         }
-        SectionTitle("أمثلة يمكنك السؤال عنها")
+        SectionTitle(MineHubStrings.text("assistant_examples"))
         listOf(
-            "كيف أغيّر الوقت؟",
-            "كيف أحصل على ألماس؟",
-            "كيف أستدعي قرويًا؟",
-            "كيف أفعّل الطيران؟"
+            MineHubStrings.text("example_time"),
+            MineHubStrings.text("example_diamond"),
+            MineHubStrings.text("example_villager"),
+            MineHubStrings.text("example_fly")
         ).forEach { example ->
             Text("• $example", color = GrayText, modifier = Modifier.padding(vertical = 6.dp))
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            "ملاحظة: هذا مساعد محلي يعتمد على الشروحات الموجودة داخل التطبيق، ولا يحتاج إلى اتصال بالإنترنت.",
+            MineHubStrings.text("assistant_note"),
             color = GrayText,
             fontSize = 11.sp
         )
@@ -645,17 +645,17 @@ private fun WorldScreen() {
     }
 
     val challenges = listOf(
-        "تحدي البقاء: ابدأ دون أدوات وحاول البقاء 7 أيام.",
-        "تحدي السماء: ابنِ منزلك فوق جزيرة عائمة.",
-        "تحدي القروي: أنشئ قرية واحمها من الوحوش.",
-        "تحدي الكهوف: استكشف الكهوف دون مغادرة العالم.",
-        "تحدي البناء: ابنِ قلعة ضخمة خلال يوم واحد."
+        MineHubStrings.text("challenge_summary_1"),
+        MineHubStrings.text("challenge_summary_2"),
+        MineHubStrings.text("challenge_summary_3"),
+        MineHubStrings.text("challenge_summary_4"),
+        MineHubStrings.text("challenge_summary_5")
     )
 
     val worlds = listOf(
-        Triple("🏝️", "عالم الجزر", "جزر صغيرة وتحديات للبقاء."),
-        Triple("🏰", "عالم الممالك", "قرى وقلاع وممالك متنافسة."),
-        Triple("🌲", "عالم الغابات", "مغامرات وسط الغابات والكهوف.")
+        Triple("🏝️", MineHubStrings.text("type_islands"), MineHubStrings.text("world_islands_desc")),
+        Triple("🏰", MineHubStrings.text("type_kingdoms"), MineHubStrings.text("world_kingdoms_desc")),
+        Triple("🌲", MineHubStrings.text("type_forest"), MineHubStrings.text("world_forest_desc"))
     )
 
     val difficultyOptions = listOf("عادي", "صعب", "جنوني")
@@ -830,21 +830,21 @@ private fun WorldScreen() {
 
     if (selectedDetail.isNotEmpty()) {
         val title = when (selectedDetail) {
-            "islands" -> "عالم الجزر"
-            "kingdoms" -> "عالم الممالك"
-            "forest" -> "عالم الغابات"
-            "challenge_1" -> "التحدي الأول: البقاء"
-            "challenge_2" -> "التحدي الثاني: السماء"
-            "challenge_3" -> "التحدي الثالث: القروي"
-            "challenge_4" -> "التحدي الرابع: الكهوف"
-            "challenge_5" -> "التحدي الخامس: البناء"
-            else -> "تفاصيل التحدي"
+            "islands" -> MineHubStrings.text("detail_title_islands")
+            "kingdoms" -> MineHubStrings.text("detail_title_kingdoms")
+            "forest" -> MineHubStrings.text("detail_title_forest")
+            "challenge_1" -> MineHubStrings.text("detail_title_challenge_1")
+            "challenge_2" -> MineHubStrings.text("detail_title_challenge_2")
+            "challenge_3" -> MineHubStrings.text("detail_title_challenge_3")
+            "challenge_4" -> MineHubStrings.text("detail_title_challenge_4")
+            "challenge_5" -> MineHubStrings.text("detail_title_challenge_5")
+            else -> MineHubStrings.text("detail_title_default")
         }
 
         val description = challengeData?.first ?: when (selectedDetail) {
-            "islands" -> "ابدأ في جزر صغيرة تحيط بها المياه. اجمع الموارد ووسّع جزيرتك وابنِ عالمك الخاص."
-            "kingdoms" -> "أنشئ مملكتك الخاصة، وابنِ القلاع والقرى والمزارع، واحمِ سكان مملكتك."
-            "forest" -> "استكشف الغابات والكهوف، واجمع الأخشاب والموارد، وابنِ منزلًا وسط الطبيعة."
+            "islands" -> MineHubStrings.text("world_islands_desc")
+            "kingdoms" -> MineHubStrings.text("world_kingdoms_desc")
+            "forest" -> MineHubStrings.text("world_forest_desc")
             else -> ""
         }
 
@@ -870,6 +870,138 @@ private fun WorldScreen() {
             else -> emptyList()
         }
 
+
+        val challengeEnglish = mapOf(
+            "1|عادي" to (
+                "Start without ready-made tools, gather your own resources, and survive for seven days." to listOf(
+                    "Gather wood and craft your basic tools.",
+                    "Collect food and build a simple shelter.",
+                    "Craft armor and protect yourself from monsters.",
+                    "Complete seven days of survival."
+                )
+            ),
+            "1|صعب" to (
+                "Survive for 14 days with limited resources and without using diamond armor." to listOf(
+                    "Do not use ready-made chests or resources.",
+                    "Do not sleep more than three times during the challenge.",
+                    "Defeat ten hostile mobs at night.",
+                    "Complete 14 days without dying."
+                )
+            ),
+            "1|جنوني" to (
+                "Challenge yourself to survive for 30 days without dying, without diamond armor or sleeping." to listOf(
+                    "Start without tools or ready-made food.",
+                    "Sleeping is forbidden throughout the challenge.",
+                    "Do not use diamond armor or a Totem of Undying.",
+                    "Complete 30 days without dying."
+                )
+            ),
+            "2|عادي" to (
+                "Start on a floating island and build a safe home using the available resources." to listOf(
+                    "Gather the resources available on the island.",
+                    "Create a source of food.",
+                    "Expand the island using bridges.",
+                    "Build a safe home high in the sky."
+                )
+            ),
+            "2|صعب" to (
+                "Live on a small island with limited resources, without using the mainland." to listOf(
+                    "Do not travel down to the mainland.",
+                    "Use resources carefully and avoid wasting them.",
+                    "Create a farm and a steady food supply.",
+                    "Expand the island and build a protected base."
+                )
+            ),
+            "2|جنوني" to (
+                "Build a floating kingdom without relying on the mainland, with extremely limited resources." to listOf(
+                    "Do not use resources from the mainland.",
+                    "Do not fall off the island during the challenge.",
+                    "Create a farm and a resource storage area.",
+                    "Build a complete floating castle."
+                )
+            ),
+            "3|عادي" to (
+                "Create a small village, gather villagers, and protect them from monsters." to listOf(
+                    "Gather at least two villagers.",
+                    "Provide houses and beds.",
+                    "Build lighting and fences around the village.",
+                    "Protect the villagers from monsters."
+                )
+            ),
+            "3|صعب" to (
+                "Build a complete village and protect at least five villagers without losing any of them." to listOf(
+                    "Gather at least five villagers.",
+                    "Provide different professions for the villagers.",
+                    "Build walls and watchtowers.",
+                    "Protect all villagers from monster attacks."
+                )
+            ),
+            "3|جنوني" to (
+                "Build a fortified villager kingdom and protect its people while facing monster raids." to listOf(
+                    "Gather at least ten villagers.",
+                    "Provide houses, professions, and food.",
+                    "Build strong defenses around the kingdom.",
+                    "Face a raid and keep all villagers alive."
+                )
+            ),
+            "4|عادي" to (
+                "Explore caves and collect ores and treasures while trying to survive underground." to listOf(
+                    "Carry torches and food.",
+                    "Craft suitable mining tools.",
+                    "Collect iron, coal, and other ores.",
+                    "Explore a cave and return safely to your base."
+                )
+            ),
+            "4|صعب" to (
+                "Explore caves with limited resources and collect diamonds without returning to the surface." to listOf(
+                    "Do not return to the surface.",
+                    "Use only iron armor.",
+                    "Collect at least five diamonds.",
+                    "Find a deep cave and explore it completely."
+                )
+            ),
+            "4|جنوني" to (
+                "Stay underground throughout the challenge, explore dangerous caves, and collect rare treasures." to listOf(
+                    "Do not sleep or return to the surface.",
+                    "Do not use diamond armor.",
+                    "Explore a deep cave and a dangerous area.",
+                    "Collect ten diamonds and defeat a powerful monster."
+                )
+            ),
+            "5|عادي" to (
+                "Test your building skills by creating a beautiful castle within one in-game day." to listOf(
+                    "Choose a suitable location for the castle.",
+                    "Gather stone and wood.",
+                    "Design towers, walls, and a gate.",
+                    "Complete the castle within one in-game day."
+                )
+            ),
+            "5|صعب" to (
+                "Build a large castle with multiple towers and defensive details within one in-game day." to listOf(
+                    "Use at least three types of blocks.",
+                    "Build four towers and complete walls.",
+                    "Add a defensive gate and interior rooms.",
+                    "Complete the castle within one in-game day."
+                )
+            ),
+            "5|جنوني" to (
+                "Create a fortified kingdom with a main castle, walls, a village, and complete facilities." to listOf(
+                    "Build a huge main castle.",
+                    "Create multiple defensive walls and towers.",
+                    "Add a village, farms, and organized roads.",
+                    "Complete the kingdom within one in-game day."
+                )
+            )
+        )
+
+        val challengeLanguage = androidx.compose.ui.platform.LocalConfiguration.current
+            .locales[0]?.language ?: "ar"
+        val englishChallenge = if (challengeLanguage == "en" && challengeIndex != null) {
+            challengeEnglish["$challengeIndex|$selectedDifficulty"]
+        } else null
+        val displayedDescription = englishChallenge?.first ?: description
+        val displayedTips = englishChallenge?.second ?: tips
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -880,13 +1012,13 @@ private fun WorldScreen() {
                 onClick = rememberSoundClick({ selectedDetail = "" }),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("العودة إلى العوالم والتحديات")
+                Text(MineHubStrings.text("detail_back"))
             }
 
             Header(title)
 
             if (challengeIndex != null) {
-                SectionTitle("اختر مستوى الصعوبة")
+                SectionTitle(MineHubStrings.text("detail_difficulty"))
 
                 Row(
                     modifier = Modifier
@@ -903,9 +1035,9 @@ private fun WorldScreen() {
                             label = {
                                 Text(
                                     when (difficulty) {
-                                        "عادي" -> "🟢 عادي"
-                                        "صعب" -> "🟠 صعب"
-                                        else -> "🔴 جنوني"
+                                        "عادي" -> "🟢 ${MineHubStrings.text("difficulty_normal")}"
+                                        "صعب" -> "🟠 ${MineHubStrings.text("difficulty_hard")}"
+                                        else -> "🔴 ${MineHubStrings.text("difficulty_insane")}"
                                     }
                                 )
                             }
@@ -915,9 +1047,9 @@ private fun WorldScreen() {
 
                 Text(
                     when (selectedDifficulty) {
-                        "عادي" -> "مناسب للمبتدئين وتعلّم أساسيات التحدي."
-                        "صعب" -> "تحديات أقوى وقيود وموارد أقل."
-                        else -> "أقصى مستوى من التحدي للاعبين المحترفين."
+                        "عادي" -> MineHubStrings.text("detail_normal_desc")
+                        "صعب" -> MineHubStrings.text("detail_hard_desc")
+                        else -> MineHubStrings.text("detail_insane_desc")
                     },
                     color = Gold,
                     fontSize = 12.sp,
@@ -925,7 +1057,7 @@ private fun WorldScreen() {
                 )
             }
 
-            SectionTitle("نبذة عن العالم أو التحدي")
+            SectionTitle(MineHubStrings.text("detail_overview"))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -933,7 +1065,7 @@ private fun WorldScreen() {
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Text(
-                    description,
+                    displayedDescription,
                     color = WhiteText,
                     fontSize = 15.sp,
                     lineHeight = 24.sp,
@@ -941,9 +1073,9 @@ private fun WorldScreen() {
                 )
             }
 
-            SectionTitle("طريقة اللعب والتعليمات")
+            SectionTitle(MineHubStrings.text("detail_instructions"))
 
-            tips.forEachIndexed { index, tip ->
+            displayedTips.forEachIndexed { index, tip ->
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -971,11 +1103,11 @@ private fun WorldScreen() {
             }
 
             val challengeButtonText = when (selectedDetail) {
-                "challenge_1" -> "إنشاء عالم تحدي البقاء"
-                "challenge_2" -> "إنشاء عالم تحدي السماء"
-                "challenge_3" -> "إنشاء عالم تحدي القروي"
-                "challenge_4" -> "إنشاء عالم تحدي الكهوف"
-                "challenge_5" -> "إنشاء عالم تحدي البناء"
+                "challenge_1" -> MineHubStrings.text("detail_create_1")
+                "challenge_2" -> MineHubStrings.text("detail_create_2")
+                "challenge_3" -> MineHubStrings.text("detail_create_3")
+                "challenge_4" -> MineHubStrings.text("detail_create_4")
+                "challenge_5" -> MineHubStrings.text("detail_create_5")
                 else -> null
             }
 
@@ -1002,9 +1134,9 @@ private fun WorldScreen() {
             .verticalScroll(rememberScrollState())
             .padding(18.dp)
     ) {
-        Header("WORLD HUB")
+        Header(MineHubStrings.text("hub_header"))
         Text(
-            "مركز عوالمك ومغامراتك في Minecraft Bedrock",
+            MineHubStrings.text("hub_intro"),
             color = GrayText,
             fontSize = 13.sp
         )
@@ -1018,13 +1150,13 @@ private fun WorldScreen() {
         ) {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    "🌍 عالمك يبدأ من هنا",
+                    MineHubStrings.text("hub_welcome"),
                     color = Gold,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "استكشف العوالم، تابع إعداداتك، واختر تحديك القادم.",
+                    MineHubStrings.text("hub_welcome_desc"),
                     color = WhiteText,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 8.dp)
@@ -1045,7 +1177,7 @@ private fun WorldScreen() {
                     containerColor = if (selectedHubSection == "worlds") Emerald else Color.Transparent,
                     contentColor = if (selectedHubSection == "worlds") Color.Black else WhiteText
                 )
-            ) { Text("استكشاف") }
+            ) { Text(MineHubStrings.text("hub_explore")) }
 
             OutlinedButton(
                 onClick = rememberSoundClick({ selectedHubSection = "saved" }),
@@ -1054,7 +1186,7 @@ private fun WorldScreen() {
                     containerColor = if (selectedHubSection == "saved") Emerald else Color.Transparent,
                     contentColor = if (selectedHubSection == "saved") Color.Black else WhiteText
                 )
-            ) { Text("عوالمي") }
+            ) { Text(MineHubStrings.text("hub_saved")) }
 
             OutlinedButton(
                 onClick = rememberSoundClick({ selectedHubSection = "challenges" }),
@@ -1063,7 +1195,7 @@ private fun WorldScreen() {
                     containerColor = if (selectedHubSection == "challenges") Emerald else Color.Transparent,
                     contentColor = if (selectedHubSection == "challenges") Color.Black else WhiteText
                 )
-            ) { Text("التحديات") }
+            ) { Text(MineHubStrings.text("hub_challenges")) }
         }
 
         Button(
@@ -1071,11 +1203,11 @@ private fun WorldScreen() {
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Emerald)
         ) {
-            Text("＋ إنشاء عالم جديد", color = Color.Black, fontWeight = FontWeight.Bold)
+            Text(MineHubStrings.text("hub_create"), color = Color.Black, fontWeight = FontWeight.Bold)
         }
 
         if (selectedHubSection == "worlds" || selectedHubSection.isEmpty()) {
-            SectionTitle("استكشاف العوالم")
+            SectionTitle(MineHubStrings.text("hub_explore_title"))
             worlds.forEachIndexed { index, world ->
                 FeatureCard(world.first, world.second, world.third) {
                     selectedDetail = when (index) {
@@ -1089,7 +1221,7 @@ private fun WorldScreen() {
 
         if (selectedHubSection == "saved" || selectedHubSection.isEmpty()) {
         if (savedWorlds.isNotEmpty()) {
-            SectionTitle("إعدادات العوالم المحفوظة")
+            SectionTitle(MineHubStrings.text("hub_saved_title"))
             savedWorlds.forEach { world ->
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -1108,7 +1240,7 @@ private fun WorldScreen() {
                             OutlinedButton(
                                 onClick = rememberSoundClick({ requestWorldExport(world) })
                             ) {
-                                Text("تصدير .mcworld")
+                                Text(MineHubStrings.text("hub_export"))
                             }
                             OutlinedButton(
                                 onClick = rememberSoundClick({
@@ -1116,26 +1248,26 @@ private fun WorldScreen() {
                                     showWorldCreator = true
                                 })
                             ) {
-                                Text("تعديل الإعداد")
+                                Text(MineHubStrings.text("hub_edit"))
                             }
                             OutlinedButton(
                                 onClick = rememberSoundClick({
                                     val deleted = WorldStorage.delete(context, world.name)
                                     refreshSavedWorlds()
-                                    if (!deleted) Toast.makeText(context, "تعذر حذف الإعداد", Toast.LENGTH_SHORT).show()
+                                    if (!deleted) Toast.makeText(context, MineHubStrings.text("hub_delete_error"), Toast.LENGTH_SHORT).show()
                                 })
                             ) {
-                                Text("حذف الإعداد")
+                                Text(MineHubStrings.text("hub_delete"))
                             }
                         }
                     }
                 }
             }
         } else {
-            SectionTitle("عوالمي المحفوظة")
+            SectionTitle(MineHubStrings.text("hub_saved_empty_title"))
             if (worldLoadError != null) {
                 Text(
-                    "تعذرت قراءة العوالم المحفوظة. بياناتك لم تُحذف. " +
+                    MineHubStrings.text("hub_load_error") +
                         (worldLoadError ?: ""),
                     color = Color(0xFFFF8A80),
                     fontSize = 13.sp
@@ -1143,11 +1275,11 @@ private fun WorldScreen() {
                 OutlinedButton(
                     onClick = rememberSoundClick({ refreshSavedWorlds() })
                 ) {
-                    Text("إعادة المحاولة")
+                    Text(MineHubStrings.text("hub_retry"))
                 }
             } else {
                 Text(
-                    "لا توجد عوالم محفوظة بعد. اضغط على إنشاء عالم جديد للبدء.",
+                    MineHubStrings.text("hub_no_worlds"),
                     color = GrayText,
                     fontSize = 13.sp
                 )
@@ -1157,7 +1289,7 @@ private fun WorldScreen() {
 
         if (selectedHubSection.isEmpty() || selectedHubSection == "challenges") {
         Text(
-            "تحديك المقترح",
+            MineHubStrings.text("hub_suggested"),
             color = Gold,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
@@ -1179,15 +1311,15 @@ private fun WorldScreen() {
                     }),
                     colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                 ) {
-                    Text("اقترح تحديًا آخر", color = Color.Black)
+                    Text(MineHubStrings.text("hub_suggest_another"), color = Color.Black)
                 }
             }
         }
 
-        SectionTitle("تحديات إضافية")
+        SectionTitle(MineHubStrings.text("hub_extra_challenges"))
 
         challenges.forEachIndexed { index, challenge ->
-            FeatureCard("🌍", "التحدي ${index + 1}", challenge) {
+            FeatureCard("🌍", MineHubStrings.text("hub_challenge") + " ${index + 1}", challenge) {
                 chosenChallenge = challenge
                 selectedDetail = "challenge_${index + 1}"
             }
@@ -1196,7 +1328,7 @@ private fun WorldScreen() {
 
         Spacer(Modifier.height(16.dp))
         Text(
-            "هذه اقتراحات وأفكار تساعدك على إنشاء عالمك داخل Minecraft؛ التطبيق لا ينشئ العالم داخل اللعبة تلقائيًا.",
+            MineHubStrings.text("hub_footer_note"),
             color = GrayText,
             fontSize = 11.sp
         )
@@ -1226,61 +1358,61 @@ private fun MoreScreen() {
                 .verticalScroll(rememberScrollState())
                 .padding(18.dp)
         ) {
-            Header("المزيد من MineHub")
+            Header(MineHubStrings.text("more_header"))
 
-            SectionTitle("القرويون والتجارة")
+            SectionTitle(MineHubStrings.text("more_villagers"))
 
             FeatureCard(
                 "🌾",
-                "القروي المزارع",
-                "تعرف على مهنة المزارع وتجارته."
+                MineHubStrings.text("more_farmer"),
+                MineHubStrings.text("more_farmer_desc")
             ) {
                 selectedSection = "farmer"
             }
 
             FeatureCard(
                 "📚",
-                "القروي أمين المكتبة",
-                "تعرف على الكتب المسحورة وتجارة المكتبي."
+                MineHubStrings.text("more_librarian"),
+                MineHubStrings.text("more_librarian_desc")
             ) {
                 selectedSection = "librarian"
             }
 
             FeatureCard(
                 "⚒️",
-                "القروي صانع الأدوات والأسلحة",
-                "تعرف على صانع الأدوات وصانع الأسلحة."
+                MineHubStrings.text("more_smith"),
+                MineHubStrings.text("more_smith_desc")
             ) {
                 selectedSection = "smith"
             }
 
             FeatureCard(
                 "🗺️",
-                "القروي رسام الخرائط",
-                "تعرف على الخرائط وطرق الاستكشاف."
+                MineHubStrings.text("more_cartographer"),
+                MineHubStrings.text("more_cartographer_desc")
             ) {
                 selectedSection = "cartographer"
             }
 
-            SectionTitle("السكنات والموارد")
+            SectionTitle(MineHubStrings.text("more_skins_resources"))
 
             FeatureCard(
                 "🎨",
-                "السكنات",
-                "تعرف على قسم السكنات."
+                MineHubStrings.text("more_skins"),
+                MineHubStrings.text("more_skins_desc")
             ) {
                 selectedSection = "skins"
             }
 
             FeatureCard(
                 "🧱",
-                "حزم الموارد",
-                "تعرف على حزم المظاهر والموارد."
+                MineHubStrings.text("more_resources"),
+                MineHubStrings.text("more_resources_desc")
             ) {
                 selectedSection = "resources"
             }
 
-            SectionTitle("التحديثات والإعدادات")
+            SectionTitle(MineHubStrings.text("more_settings"))
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardColor),
@@ -1297,7 +1429,7 @@ private fun MoreScreen() {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "لغة التطبيق",
+                            MineHubStrings.text("more_language"),
                             color = WhiteText,
                             fontWeight = FontWeight.Bold
                         )
@@ -1333,7 +1465,7 @@ private fun MoreScreen() {
                     onDismissRequest = { showLanguageDialog = false },
                     containerColor = CardColor,
                     title = {
-                        Text("اختر لغة التطبيق", color = WhiteText)
+                        Text(MineHubStrings.text("more_choose_language"), color = WhiteText)
                     },
                     text = {
                         Column {
@@ -1372,7 +1504,7 @@ private fun MoreScreen() {
                     },
                     confirmButton = {
                         TextButton(onClick = { showLanguageDialog = false }) {
-                            Text("إغلاق", color = Emerald)
+                            Text(MineHubStrings.text("more_close"), color = Emerald)
                         }
                     }
                 )
@@ -1385,13 +1517,13 @@ private fun MoreScreen() {
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
-                        "أصوات الأزرار",
+                        MineHubStrings.text("more_button_sounds"),
                         color = WhiteText,
                         fontWeight = FontWeight.Bold
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "تشغيل المؤثر الصوتي عند الضغط",
+                            MineHubStrings.text("more_sound_toggle"),
                             color = GrayText,
                             modifier = Modifier.weight(1f)
                         )
@@ -1405,7 +1537,7 @@ private fun MoreScreen() {
                         )
                     }
                     Text(
-                        "يمكنك تشغيل الصوت أو إيقافه في أي وقت. يتم حفظ اختيارك.",
+                        MineHubStrings.text("more_sound_desc"),
                         color = GrayText,
                         fontSize = 11.sp
                     )
@@ -1423,7 +1555,7 @@ private fun MoreScreen() {
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
-                        "إشعارات التحديثات",
+                        MineHubStrings.text("more_notifications"),
                         color = WhiteText,
                         fontWeight = FontWeight.Bold
                     )
@@ -1432,7 +1564,7 @@ private fun MoreScreen() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "تفعيل خيار الإشعارات",
+                            MineHubStrings.text("more_notifications_toggle"),
                             color = GrayText,
                             modifier = Modifier.weight(1f)
                         )
@@ -1446,7 +1578,7 @@ private fun MoreScreen() {
                     }
 
                     Text(
-                        "هذا المفتاح يحفظ التفضيل داخل الشاشة فقط حاليًا. الإشعارات التلقائية تحتاج إلى إعداد إضافي.",
+                        MineHubStrings.text("more_notifications_desc"),
                         color = GrayText,
                         fontSize = 11.sp
                     )
@@ -1455,7 +1587,7 @@ private fun MoreScreen() {
 
             Spacer(Modifier.height(16.dp))
 
-            SectionTitle("الفقاعة العائمة للأوامر")
+            SectionTitle(MineHubStrings.text("more_floating_title"))
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardColor),
@@ -1464,13 +1596,13 @@ private fun MoreScreen() {
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
-                        "أوامر Minecraft معك أثناء اللعب",
+                        MineHubStrings.text("more_floating_subtitle"),
                         color = WhiteText,
                         fontWeight = FontWeight.Bold
                     )
 
                     Text(
-                        "شغّل الدائرة لتظهر فوق التطبيقات، ثم افتحها للبحث عن الأوامر ونسخها.",
+                        MineHubStrings.text("more_floating_desc"),
                         color = GrayText,
                         fontSize = 12.sp
                     )
@@ -1487,7 +1619,7 @@ private fun MoreScreen() {
                                 context.startActivity(intent)
                                 Toast.makeText(
                                     context,
-                                    "امنح MineHub إذن الظهور فوق التطبيقات، ثم ارجع واضغط تشغيل مرة أخرى.",
+                                    MineHubStrings.text("more_overlay_permission"),
                                     Toast.LENGTH_LONG
                                 ).show()
                             } else {
@@ -1497,7 +1629,7 @@ private fun MoreScreen() {
                                 )
                                 Toast.makeText(
                                     context,
-                                    "تم إرسال طلب تشغيل الفقاعة.",
+                                    MineHubStrings.text("more_floating_started"),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -1505,7 +1637,7 @@ private fun MoreScreen() {
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Emerald)
                     ) {
-                        Text("تشغيل الفقاعة العائمة", color = Color.Black)
+                        Text(MineHubStrings.text("more_floating_start"), color = Color.Black)
                     }
 
                     OutlinedButton(
@@ -1515,17 +1647,17 @@ private fun MoreScreen() {
                             )
                             Toast.makeText(
                                 context,
-                                "تم إرسال طلب إيقاف الفقاعة.",
+                                MineHubStrings.text("more_floating_stopped"),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("إيقاف الفقاعة العائمة", color = WhiteText)
+                        Text(MineHubStrings.text("more_floating_stop"), color = WhiteText)
                     }
 
                     Text(
-                        "ملاحظة: قد لا تظهر الفقاعة فوق بعض الشاشات المحمية أو شاشات النظام.",
+                        MineHubStrings.text("more_floating_note"),
                         color = GrayText,
                         fontSize = 11.sp
                     )
@@ -1543,7 +1675,7 @@ private fun MoreScreen() {
             )
 
             Text(
-                "الإصدار 2.0 • اصنع أسطورتك",
+                MineHubStrings.text("more_version"),
                 color = GrayText,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
@@ -1589,12 +1721,12 @@ private fun MoreDetailScreen(
     }
 
     val title = when (section) {
-        "farmer" -> "القروي المزارع"
-        "librarian" -> "القروي أمين المكتبة"
+        "farmer" -> MineHubStrings.text("more_farmer")
+        "librarian" -> MineHubStrings.text("more_librarian")
         "smith" -> "صانع الأدوات والأسلحة"
-        "cartographer" -> "القروي رسام الخرائط"
-        "skins" -> "السكنات"
-        "resources" -> "حزم الموارد"
+        "cartographer" -> MineHubStrings.text("more_cartographer")
+        "skins" -> MineHubStrings.text("more_skins")
+        "resources" -> MineHubStrings.text("more_resources")
         else -> "تفاصيل القسم"
     }
 
