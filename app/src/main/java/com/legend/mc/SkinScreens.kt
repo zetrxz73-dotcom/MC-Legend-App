@@ -172,6 +172,8 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
                 SkinEditorScreen()
             }
 
+            "preview_test" -> SkinPreviewTestScreen()
+
             else -> {
                 Text(
                     skinUi("اختر ما تريد فعله", "Choose what you want to do"),
@@ -207,6 +209,44 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
                             )
                         ) {
                             Text(skinUi("فتح المكتبة", "Open Library"), color = Color.Black)
+                        }
+                    }
+                }
+
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFF17221C)
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(18.dp)) {
+                        Text(
+                            skinUi("🧪 اختبار المجسم ثلاثي الأبعاد", "🧪 3D Preview Test"),
+                            color = Color.White,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            skinUi(
+                                "اختبر ظهور السكن ودوران الشخصية دون تغيير المحرر.",
+                                "Test the skin texture and character rotation without changing the editor."
+                            ),
+                            color = Color.LightGray
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Button(
+                            onClick = rememberSoundClick({ page = "preview_test" }),
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF00C878)
+                            )
+                        ) {
+                            Text(
+                                skinUi("فتح الاختبار", "Open Test"),
+                                color = Color.Black
+                            )
                         }
                     }
                 }
