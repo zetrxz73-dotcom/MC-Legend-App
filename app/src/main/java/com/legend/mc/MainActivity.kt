@@ -338,11 +338,12 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
 
 @Composable
 private fun CommandsScreen() {
+    val allLabel = MineHubStrings.text("all")
     var search by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("__ALL__") }
     val clipboard = LocalClipboardManager.current
 
-    val categories = listOf(MineHubStrings.text("all")) + CommandLibrary.categories
+    val categories = listOf(allLabel) + CommandLibrary.categories
     val searchedCommands = if (search.isBlank()) {
         commandLibrary
     } else {
@@ -375,8 +376,8 @@ private fun CommandsScreen() {
         ) {
             categories.forEach { category ->
                 FilterChip(
-                    selected = if (category == MineHubStrings.text("all")) selectedCategory == "__ALL__" else selectedCategory == category,
-                    onClick = rememberSoundClick({ selectedCategory = if (category == MineHubStrings.text("all")) "__ALL__" else category }),
+                    selected = if (category == allLabel) selectedCategory == "__ALL__" else selectedCategory == category,
+                    onClick = rememberSoundClick({ selectedCategory = if (category == allLabel) "__ALL__" else category }),
                     label = { Text(category) }
                 )
             }
@@ -435,6 +436,8 @@ private fun CommandCard(command: MCCommand, onCopy: () -> Unit) {
 
 @Composable
 private fun AssistantScreen() {
+    val assistantEmpty = MineHubStrings.text("assistant_empty")
+    val assistantNoAnswer = MineHubStrings.text("assistant_no_answer")
     var question by rememberSaveable { mutableStateOf("") }
     var answer by rememberSaveable { mutableStateOf("") }
 
@@ -474,11 +477,11 @@ private fun AssistantScreen() {
                         val query = question.trim()
                         val found = CommandLibrary.search(query, limit = 3)
                         answer = when {
-                            query.isBlank() -> MineHubStrings.text("assistant_empty")
+                            query.isBlank() -> assistantEmpty
                             found.isNotEmpty() -> found.joinToString("\n\n") {
                                 "${it.name}\n${it.command}\n${it.description}"
                             }
-                            else -> MineHubStrings.text("assistant_no_answer")
+                            else -> assistantNoAnswer
                         }
                     }),
                     modifier = Modifier.fillMaxWidth(),
@@ -516,6 +519,7 @@ private fun AssistantScreen() {
 @Composable
 private fun WorldScreen() {
     val context = LocalContext.current
+    val hubDeleteError = MineHubStrings.text("hub_delete_error")
     var showWorldCreator by rememberSaveable { mutableStateOf(false) }
     var editingWorld by remember { mutableStateOf<WorldCreatorConfig?>(null) }
     val initialWorldLoad = remember { WorldStorage.loadAllResult(context) }
@@ -1254,7 +1258,7 @@ private fun WorldScreen() {
                                 onClick = rememberSoundClick({
                                     val deleted = WorldStorage.delete(context, world.name)
                                     refreshSavedWorlds()
-                                    if (!deleted) Toast.makeText(context, MineHubStrings.text("hub_delete_error"), Toast.LENGTH_SHORT).show()
+                                    if (!deleted) Toast.makeText(context, hubDeleteError, Toast.LENGTH_SHORT).show()
                                 })
                             ) {
                                 Text(MineHubStrings.text("hub_delete"))
@@ -1338,6 +1342,9 @@ private fun WorldScreen() {
 @Composable
 private fun MoreScreen() {
     val context = LocalContext.current
+    val overlayPermissionMessage = MineHubStrings.text("more_overlay_permission")
+    val floatingStartedMessage = MineHubStrings.text("more_floating_started")
+    val floatingStoppedMessage = MineHubStrings.text("more_floating_stopped")
     var notificationsEnabled by rememberSaveable { mutableStateOf(true) }
     var buttonSoundsEnabled by remember { mutableStateOf(ButtonSound.isEnabled(context)) }
     var selectedSection by rememberSaveable { mutableStateOf("") }
@@ -1619,7 +1626,7 @@ private fun MoreScreen() {
                                 context.startActivity(intent)
                                 Toast.makeText(
                                     context,
-                                    MineHubStrings.text("more_overlay_permission"),
+                                    overlayPermissionMessage,
                                     Toast.LENGTH_LONG
                                 ).show()
                             } else {
@@ -1629,7 +1636,7 @@ private fun MoreScreen() {
                                 )
                                 Toast.makeText(
                                     context,
-                                    MineHubStrings.text("more_floating_started"),
+                                    floatingStartedMessage,
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -1647,7 +1654,7 @@ private fun MoreScreen() {
                             )
                             Toast.makeText(
                                 context,
-                                MineHubStrings.text("more_floating_stopped"),
+                                floatingStoppedMessage,
                                 Toast.LENGTH_SHORT
                             ).show()
                         }),

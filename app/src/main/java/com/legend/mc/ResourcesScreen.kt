@@ -85,7 +85,7 @@ fun ResourcesScreen(onBack: () -> Unit) {
         val query = searchQuery.trim()
         val matchesSearch = query.isEmpty() ||
             pack.name.contains(query, ignoreCase = true) ||
-            if (language == "en") resourceEnglishDescription(pack.name).ifBlank { pack.description } else pack.description.contains(query, ignoreCase = true) ||
+            (if (language == "en") resourceEnglishDescription(pack.name).ifBlank { pack.description } else pack.description).contains(query, ignoreCase = true) ||
             resourceEnglishDescription(pack.name).contains(query, ignoreCase = true) ||
             pack.category.contains(query, ignoreCase = true) ||
             resourceEnglishCategory(pack.category).contains(query, ignoreCase = true)

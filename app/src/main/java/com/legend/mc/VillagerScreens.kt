@@ -83,7 +83,7 @@ private fun farmerTradeItem(value: String): String {
         "شرائح بطيخ لامعة" to "Glistering Melon Slices"
     )
 
-    if (value in translations) return translations[value]
+    if (value in translations) return translations.getValue(value)
 
     for ((arabic, english) in translations) {
         if (value.endsWith(arabic)) {
