@@ -338,12 +338,14 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
 
 @Composable
 private fun CommandsScreen() {
+    val language = androidx.compose.ui.platform.LocalConfiguration.current
+        .locales[0]?.language ?: "ar"
     val allLabel = MineHubStrings.text("all")
     var search by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("__ALL__") }
     val clipboard = LocalClipboardManager.current
 
-    val categories = listOf(allLabel) + CommandLibrary.categories
+    val categories = listOf("__ALL__") + CommandLibrary.categories
     val searchedCommands = if (search.isBlank()) {
         commandLibrary
     } else {
@@ -375,10 +377,15 @@ private fun CommandsScreen() {
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             categories.forEach { category ->
+                val categoryLabel = if (category == "__ALL__") {
+                    allLabel
+                } else {
+                    CommandTranslations.categoryLabel(category, language)
+                }
                 FilterChip(
-                    selected = if (category == allLabel) selectedCategory == "__ALL__" else selectedCategory == category,
-                    onClick = rememberSoundClick({ selectedCategory = if (category == allLabel) "__ALL__" else category }),
-                    label = { Text(category) }
+                    selected = selectedCategory == category,
+                    onClick = rememberSoundClick({ selectedCategory = category }),
+                    label = { Text(categoryLabel) }
                 )
             }
         }
@@ -392,6 +399,7 @@ private fun CommandsScreen() {
             items(filteredCommands, key = { it.command }) { command ->
                 CommandCard(
                     command = command,
+                    language = language,
                     onCopy = {
                         clipboard.setText(AnnotatedString(command.command))
                     }
@@ -411,24 +419,28 @@ private fun CommandsScreen() {
 }
 
 @Composable
-private fun CommandCard(command: MCCommand, onCopy: () -> Unit) {
+private fun CommandCard(
+    command: MCCommand,
+    language: String,
+    onCopy: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = CardColor),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(Modifier.padding(15.dp)) {
-            Text(command.name, color = Gold, fontWeight = FontWeight.Bold)
+            Text(CommandTranslations.name(command, language), color = Gold, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
             Text(command.command, color = Emerald, fontSize = 14.sp)
             Spacer(Modifier.height(5.dp))
-            Text(command.description, color = GrayText, fontSize = 12.sp)
+            Text(CommandTranslations.description(command, language), color = GrayText, fontSize = 12.sp)
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = rememberSoundClick(onCopy),
                 colors = ButtonDefaults.buttonColors(containerColor = Emerald)
             ) {
-                Text("نسخ الأمر", color = Color.Black)
+                Text(MineHubStrings.text("copy_command"), color = Color.Black)
             }
         }
     }
@@ -436,6 +448,8 @@ private fun CommandCard(command: MCCommand, onCopy: () -> Unit) {
 
 @Composable
 private fun AssistantScreen() {
+    val language = androidx.compose.ui.platform.LocalConfiguration.current
+        .locales[0]?.language ?: "ar"
     val assistantEmpty = MineHubStrings.text("assistant_empty")
     val assistantNoAnswer = MineHubStrings.text("assistant_no_answer")
     var question by rememberSaveable { mutableStateOf("") }
@@ -479,7 +493,7 @@ private fun AssistantScreen() {
                         answer = when {
                             query.isBlank() -> assistantEmpty
                             found.isNotEmpty() -> found.joinToString("\n\n") {
-                                "${it.name}\n${it.command}\n${it.description}"
+                                "${CommandTranslations.name(it, language)}\n${it.command}\n${CommandTranslations.description(it, language)}"
                             }
                             else -> assistantNoAnswer
                         }
@@ -1227,6 +1241,27 @@ private fun WorldScreen() {
         if (savedWorlds.isNotEmpty()) {
             SectionTitle(MineHubStrings.text("hub_saved_title"))
             savedWorlds.forEach { world ->
+                val displayWorldType = when (world.worldType) {
+                    "عالم الجزر" -> MineHubStrings.text("type_islands")
+                    "عالم الممالك" -> MineHubStrings.text("type_kingdoms")
+                    "عالم الغابات" -> MineHubStrings.text("type_forest")
+                    "عالم البقاء" -> MineHubStrings.text("type_survival")
+                    "عالم الكهوف" -> MineHubStrings.text("type_caves")
+                    else -> world.worldType
+                }
+                val displayDifficulty = when (world.difficulty) {
+                    "عادي" -> MineHubStrings.text("difficulty_normal")
+                    "صعب" -> MineHubStrings.text("difficulty_hard")
+                    "جنوني" -> MineHubStrings.text("difficulty_insane")
+                    else -> world.difficulty
+                }
+                val displayGameMode = when (world.gameMode) {
+                    "Survival" -> MineHubStrings.text("game_mode_survival")
+                    "Creative" -> MineHubStrings.text("game_mode_creative")
+                    "Adventure" -> MineHubStrings.text("game_mode_adventure")
+                    else -> world.gameMode
+                }
+
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     colors = CardDefaults.cardColors(containerColor = CardColor),
@@ -1235,8 +1270,8 @@ private fun WorldScreen() {
                     Column(Modifier.padding(14.dp)) {
                         Text(world.name, color = WhiteText, fontWeight = FontWeight.Bold)
                         Text(
-                            "${world.worldType} • ${world.difficulty} • ${world.gameMode}" +
-                                if (world.hardcore) " • HARDCORE" else "",
+                            "$displayWorldType • $displayDifficulty • $displayGameMode" +
+                                if (world.hardcore) " • ${MineHubStrings.text("hub_hardcore")}" else "",
                             color = GrayText,
                             fontSize = 12.sp
                         )

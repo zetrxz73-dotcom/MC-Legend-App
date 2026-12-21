@@ -146,7 +146,8 @@ internal object CommandLibrary {
                 command.name,
                 command.command,
                 command.category,
-                command.keywords.joinToString(" ")
+                command.keywords.joinToString(" "),
+                CommandTranslations.searchText(command)
             ).joinToString(" ")
 
             val commandTokens = tokenize(searchableText).toSet()

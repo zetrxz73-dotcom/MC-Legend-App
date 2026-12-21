@@ -298,5 +298,8 @@ private fun creatorOptionLabel(option: String): String = when (option) {
     "عادي" -> MineHubStrings.text("difficulty_normal")
     "صعب" -> MineHubStrings.text("difficulty_hard")
     "جنوني" -> MineHubStrings.text("difficulty_insane")
+    "Survival" -> MineHubStrings.text("game_mode_survival")
+    "Creative" -> MineHubStrings.text("game_mode_creative")
+    "Adventure" -> MineHubStrings.text("game_mode_adventure")
     else -> option
 }
