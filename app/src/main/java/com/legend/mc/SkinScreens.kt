@@ -1,7 +1,12 @@
 package com.legend.mc
 
 import android.content.Intent
+import android.content.Context
+import android.content.ContentValues
 import android.graphics.BitmapFactory
+import android.os.Build
+import android.provider.MediaStore
+import android.widget.Toast
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -101,6 +106,7 @@ private fun skinEnglishName(name: String): String = when (name) {
 
 private fun skinEnglishCategory(category: String): String = when (category) {
     "الكل" -> "All"
+    "المحفوظة" -> "Saved"
     "محاربون" -> "Warriors"
     "نينجا" -> "Ninja"
     "مستقبلي" -> "Futuristic"
@@ -241,11 +247,78 @@ internal fun SkinHubScreen(onBack: () -> Unit) {
     }
 }
 
+
+private fun exportLibrarySkin(context: Context, skin: SkinItem, language: String) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+        Toast.makeText(
+            context,
+            if (language == "en") "Export requires Android 10 or newer"
+            else "تصدير الصور يتطلب Android 10 أو أحدث",
+            Toast.LENGTH_LONG
+        ).show()
+        return
+    }
+
+    var imageUri: Uri? = null
+    var bitmap: android.graphics.Bitmap? = null
+
+    try {
+        bitmap = context.assets.open("skins/${skin.file}").use { stream ->
+            BitmapFactory.decodeStream(stream)
+        } ?: error("Unable to decode skin image")
+
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "MCLegend_${skin.file}")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/MCLegend")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+
+        val resolver = context.contentResolver
+        imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: error("Unable to create image file")
+
+        resolver.openOutputStream(imageUri!!).use { output ->
+            requireNotNull(output) { "Unable to open image file" }
+            check(bitmap!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)) {
+                "Unable to export PNG"
+            }
+        }
+
+        val completed = ContentValues().apply {
+            put(MediaStore.Images.Media.IS_PENDING, 0)
+        }
+        resolver.update(imageUri!!, completed, null, null)
+
+        Toast.makeText(
+            context,
+            if (language == "en") "Skin exported to Pictures/MCLegend"
+            else "تم تصدير السكن إلى Pictures/MCLegend",
+            Toast.LENGTH_LONG
+        ).show()
+    } catch (error: Exception) {
+        imageUri?.let { context.contentResolver.delete(it, null, null) }
+        Toast.makeText(
+            context,
+            if (language == "en") "Skin export failed: ${error.message}"
+            else "فشل تصدير السكن: ${error.message}",
+            Toast.LENGTH_LONG
+        ).show()
+    } finally {
+        bitmap?.recycle()
+    }
+}
+
 @Composable
 private fun SkinLibraryContent() {
     val context = LocalContext.current
     val language = LocalConfiguration.current.locales[0]?.language ?: "ar"
-
+    val savedPreferences = remember(context) {
+        context.getSharedPreferences("mc_legend_skin_library", Context.MODE_PRIVATE)
+    }
+    var savedSkins by remember {
+        mutableStateOf(savedPreferences.getStringSet("saved_skins", emptySet())?.toSet() ?: emptySet())
+    }
     var search by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable {
         mutableStateOf("الكل")
@@ -256,6 +329,7 @@ private fun SkinLibraryContent() {
 
     val categories = listOf(
         "الكل",
+        "المحفوظة",
         "محاربون",
         "نينجا",
         "مستقبلي",
@@ -267,9 +341,11 @@ private fun SkinLibraryContent() {
         val query = search.trim()
         val matchesSearch = skin.name.contains(query, ignoreCase = true) ||
             skinEnglishName(skin.name).contains(query, ignoreCase = true)
-        val matchesCategory =
-            selectedCategory == "الكل" ||
-                skin.category == selectedCategory
+        val matchesCategory = when (selectedCategory) {
+            "الكل" -> true
+            "المحفوظة" -> skin.file in savedSkins
+            else -> skin.category == selectedCategory
+        }
 
         matchesSearch && matchesCategory
     }
@@ -326,7 +402,15 @@ private fun SkinLibraryContent() {
                 SkinLibraryCard(
                     skin = skin,
                     modifier = Modifier.weight(1f),
-                    onPreview = { selectedSkin = skin }
+                    onPreview = { selectedSkin = skin },
+                    isSaved = skin.file in savedSkins,
+                    onToggleSave = {
+                        val updated = savedSkins.toMutableSet()
+                        if (!updated.add(skin.file)) updated.remove(skin.file)
+                        savedPreferences.edit().putStringSet("saved_skins", updated).apply()
+                        savedSkins = updated
+                    },
+                    onExport = { exportLibrarySkin(context, skin, language) }
                 )
             }
 
@@ -428,7 +512,10 @@ private fun SkinLibraryContent() {
 private fun SkinLibraryCard(
     skin: SkinItem,
     modifier: Modifier = Modifier,
-    onPreview: () -> Unit
+    onPreview: () -> Unit,
+    isSaved: Boolean,
+    onToggleSave: () -> Unit,
+    onExport: () -> Unit
 ) {
     val language = LocalConfiguration.current.locales[0]?.language ?: "ar"
 
@@ -463,6 +550,29 @@ private fun SkinLibraryCard(
                 color = Color.LightGray,
                 fontSize = 11.sp
             )
+
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                OutlinedButton(
+                    onClick = rememberSoundClick(onToggleSave),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        if (isSaved) skinUi("إلغاء الحفظ", "Unsave")
+                        else skinUi("حفظ", "Save")
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = rememberSoundClick(onExport),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(skinUi("تصدير", "Export"))
+                }
+            }
 
             OutlinedButton(
                 onClick = rememberSoundClick(onPreview),
