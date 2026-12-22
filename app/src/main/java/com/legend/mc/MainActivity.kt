@@ -85,6 +85,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         AppLanguage.applySavedLanguage(this)
         ButtonSound.initialize(applicationContext)
+        UpdateSettings.sync(this)
         setContent {
             MCLegendTheme {
                 MCApp()
@@ -1380,7 +1381,23 @@ private fun MoreScreen() {
     val overlayPermissionMessage = MineHubStrings.text("more_overlay_permission")
     val floatingStartedMessage = MineHubStrings.text("more_floating_started")
     val floatingStoppedMessage = MineHubStrings.text("more_floating_stopped")
-    var notificationsEnabled by rememberSaveable { mutableStateOf(true) }
+    var notificationsEnabled by remember(context) {
+        mutableStateOf(
+            UpdateSettings.areNotificationsEnabled(context) &&
+                (android.os.Build.VERSION.SDK_INT < 33 ||
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        android.Manifest.permission.POST_NOTIFICATIONS
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        )
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        UpdateSettings.setNotificationsEnabled(context, granted)
+        notificationsEnabled = granted
+    }
     var buttonSoundsEnabled by remember { mutableStateOf(ButtonSound.isEnabled(context)) }
     var selectedSection by rememberSaveable { mutableStateOf("") }
     var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
@@ -1613,8 +1630,24 @@ private fun MoreScreen() {
 
                         Switch(
                             checked = notificationsEnabled,
-                            onCheckedChange = {
-                                notificationsEnabled = it
+                            onCheckedChange = { enabled ->
+                                if (!enabled) {
+                                    UpdateSettings.setNotificationsEnabled(context, false)
+                                    notificationsEnabled = false
+                                } else if (
+                                    android.os.Build.VERSION.SDK_INT >= 33 &&
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        android.Manifest.permission.POST_NOTIFICATIONS
+                                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                                ) {
+                                    notificationPermissionLauncher.launch(
+                                        android.Manifest.permission.POST_NOTIFICATIONS
+                                    )
+                                } else {
+                                    UpdateSettings.setNotificationsEnabled(context, true)
+                                    notificationsEnabled = true
+                                }
                             }
                         )
                     }
