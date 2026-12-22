@@ -1,0 +1,123 @@
+name: MC LEGEND AUTO AUDITOR
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build MC LEGEND"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  source-audit:
+    name: Source and Android Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check Kotlin compilation and Android Lint
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:lintDebug --stacktrace
+
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Upload source audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MC-LEGEND-SOURCE-AUDIT
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: warn
+
+  apk-audit:
+    name: APK Integrity Audit
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - name: Download Debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MC-LEGEND-DEBUG
+          path: auditor-apk
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android build tools
+        run: sdkmanager "build-tools;36.0.0"
+
+      - name: Verify APK integrity and contents
+        run: |
+          set -euo pipefail
+
+          APK="auditor-apk/app-debug.apk"
+          test -s "$APK"
+
+          python3 - <<'PY'
+          import zipfile
+
+          apk = "auditor-apk/app-debug.apk"
+          required = [
+              "AndroidManifest.xml",
+              "classes.dex",
+              "assets/filament/skin.filamat",
+              "lib/arm64-v8a/libbridger_native.so",
+          ]
+
+          with zipfile.ZipFile(apk) as archive:
+              names = set(archive.namelist())
+              for item in required:
+                  if item not in names:
+                      raise SystemExit(f"FAIL: Missing {item}")
+                  if not archive.read(item):
+                      raise SystemExit(f"FAIL: Empty {item}")
+                  print(f"PASS: {item}")
+
+          print("APK archive integrity: PASS")
+          PY
+
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+
+          echo "APK signature verification: PASS"
+
+      - name: Upload APK audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MC-LEGEND-APK-AUDIT
+          path: auditor-apk/
+          if-no-files-found: warn
