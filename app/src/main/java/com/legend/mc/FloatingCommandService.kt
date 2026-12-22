@@ -62,7 +62,12 @@ class FloatingCommandService : Service() {
     }
 
     private fun createBubble() {
-        val view = TextView(this).apply {
+        val view = object : TextView(this) {
+            override fun performClick(): Boolean {
+                super.performClick()
+                return true
+            }
+        }.apply {
             text = "MC"
             textSize = 16f
             setTextColor(Color.WHITE)
@@ -123,6 +128,7 @@ class FloatingCommandService : Service() {
 
                 MotionEvent.ACTION_UP -> {
                     if (!moved) {
+                        view.performClick()
                         ButtonSound.play(this@FloatingCommandService)
                         togglePanel()
                     }
