@@ -23,7 +23,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
+import androidx.appcompat.widget.AppCompatTextView
 import android.widget.Toast
 
 private const val ACTION_STOP = "com.legend.mc.ACTION_STOP"
@@ -62,7 +62,7 @@ class FloatingCommandService : Service() {
     }
 
     private fun createBubble() {
-        val view = object : TextView(this) {
+        val view = object : AppCompatTextView(this) {
             override fun performClick(): Boolean {
                 super.performClick()
                 return true
