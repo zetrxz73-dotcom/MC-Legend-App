@@ -24,6 +24,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.appcompat.widget.AppCompatTextView
+import android.widget.TextView
 import android.widget.Toast
 
 private const val ACTION_STOP = "com.legend.mc.ACTION_STOP"
