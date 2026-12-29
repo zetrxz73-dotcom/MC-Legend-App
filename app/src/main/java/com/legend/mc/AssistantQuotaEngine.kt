@@ -69,16 +69,14 @@ object AssistantQuotaEngine {
         return if (plan.monthly) {
             String.format(
                 Locale.US,
-                "%s-%04d-%02d",
-                plan.name,
+                "PAID-%04d-%02d",
                 year,
                 calendar.get(Calendar.MONTH) + 1
             )
         } else {
             String.format(
                 Locale.US,
-                "%s-%04d-%03d",
-                plan.name,
+                "FREE-%04d-%03d",
                 year,
                 calendar.get(Calendar.DAY_OF_YEAR)
             )

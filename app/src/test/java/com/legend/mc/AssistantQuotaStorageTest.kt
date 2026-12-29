@@ -142,6 +142,77 @@ class AssistantQuotaStorageTest {
         )
     }
 
+
+    @Test
+    fun freeToProStartsFreshMonthlyUsageAndKeepsHistory() {
+        val now = Instant.parse("2026-12-29T12:00:00Z").toEpochMilli()
+
+        assertEquals(
+            QuotaReserveResult.RESERVED,
+            AssistantQuotaStorage.reserve(context, "free-request", now)
+        )
+
+        val pro = AssistantQuotaStorage.setTestPlan(
+            context, AssistantPlan.PRO, now
+        )
+
+        assertEquals(AssistantPlan.PRO, pro?.plan)
+        assertEquals(0, pro?.used)
+        assertEquals(
+            QuotaReserveResult.ALREADY_PROCESSED,
+            AssistantQuotaStorage.reserve(context, "free-request", now)
+        )
+    }
+
+    @Test
+    fun proToVipPreservesMonthlyUsage() {
+        val now = Instant.parse("2026-12-29T12:00:00Z").toEpochMilli()
+
+        assertEquals(
+            AssistantQuotaEngine.periodKey(AssistantPlan.PRO, now),
+            AssistantQuotaEngine.periodKey(AssistantPlan.VIP, now)
+        )
+
+        repeat(10) {
+            assertEquals(
+                QuotaReserveResult.RESERVED,
+                AssistantQuotaStorage.reserve(context, "pro-$it", now)
+            )
+        }
+
+        val vip = AssistantQuotaStorage.setTestPlan(
+            context, AssistantPlan.VIP, now
+        )
+
+        assertEquals(AssistantPlan.VIP, vip?.plan)
+        assertEquals(10, vip?.used)
+        assertEquals(990, vip?.remaining)
+    }
+
+    @Test
+    fun vipToProPreservesUsageAndEnforcesLowerLimit() {
+        val now = Instant.parse("2026-12-29T12:00:00Z").toEpochMilli()
+
+        repeat(300) {
+            assertEquals(
+                QuotaReserveResult.RESERVED,
+                AssistantQuotaStorage.reserve(context, "vip-$it", now)
+            )
+        }
+
+        val pro = AssistantQuotaStorage.setTestPlan(
+            context, AssistantPlan.PRO, now
+        )
+
+        assertEquals(AssistantPlan.PRO, pro?.plan)
+        assertEquals(300, pro?.used)
+        assertEquals(0, pro?.remaining)
+        assertEquals(
+            QuotaReserveResult.LIMIT_REACHED,
+            AssistantQuotaStorage.reserve(context, "after-downgrade", now)
+        )
+    }
+
     @Test
     fun corruptedLedgerFailsClosed() {
         context.getSharedPreferences(
