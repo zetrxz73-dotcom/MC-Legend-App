@@ -168,6 +168,8 @@ class AssistantQuotaStorageTest {
     fun proToVipPreservesMonthlyUsage() {
         val now = Instant.parse("2026-12-29T12:00:00Z").toEpochMilli()
 
+        AssistantQuotaStorage.setTestPlan(context, AssistantPlan.PRO, now)
+
         assertEquals(
             AssistantQuotaEngine.periodKey(AssistantPlan.PRO, now),
             AssistantQuotaEngine.periodKey(AssistantPlan.VIP, now)
@@ -192,6 +194,8 @@ class AssistantQuotaStorageTest {
     @Test
     fun vipToProPreservesUsageAndEnforcesLowerLimit() {
         val now = Instant.parse("2026-12-29T12:00:00Z").toEpochMilli()
+
+        AssistantQuotaStorage.setTestPlan(context, AssistantPlan.VIP, now)
 
         repeat(300) {
             assertEquals(
