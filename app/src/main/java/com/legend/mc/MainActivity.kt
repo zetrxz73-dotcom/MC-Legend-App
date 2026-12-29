@@ -136,7 +136,7 @@ private fun MCApp() {
                     AssistantNavButton(selectedTab == 2) {
                         selectedTab = 2
                     }
-                    PremiumNavItem(MineHubStrings.text("world"), "🌍", selectedTab == 3) {
+                    PremiumNavItem(MineHubStrings.text("world"), "◎", selectedTab == 3) {
                         selectedTab = 3
                     }
                     PremiumNavItem(MineHubStrings.text("more"), "☰", selectedTab == 4) {
@@ -343,7 +343,7 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF15382A)),
                 shape = RoundedCornerShape(23.dp)
             ) {
-                Column(Modifier.padding(18.dp)) {
+                Column(Modifier.padding(15.dp)) {
                     Text(
                         "MINECRAFT • BEDROCK",
                         color = Emerald,
@@ -408,7 +408,7 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
         }
         item {
             FeatureCard(
-                "🌍",
+                "◎",
                 MineHubStrings.text("feature_worlds"),
                 MineHubStrings.text("feature_worlds_desc")
             ) { onNavigate(3) }
@@ -428,7 +428,7 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
             ) { onNavigate(4) }
         }
         item {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(42.dp))
             Text(
                 MineHubStrings.text("home_footer"),
                 color = GrayText,
