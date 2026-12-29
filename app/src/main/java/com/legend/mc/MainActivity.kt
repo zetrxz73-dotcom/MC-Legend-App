@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,9 +39,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.TextButton
@@ -114,35 +112,36 @@ private fun MCLegendTheme(content: @Composable () -> Unit) {
 private fun MCApp() {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
-    val tabs = listOf(
-        Triple(MineHubStrings.text("home"), "⌂", 0),
-        Triple(MineHubStrings.text("commands"), "⌘", 1),
-        Triple(MineHubStrings.text("assistant"), "✦", 2),
-        Triple(MineHubStrings.text("world"), "🌍", 3),
-        Triple(MineHubStrings.text("more"), "☰", 4)
-    )
-
     Scaffold(
         containerColor = DarkBackground,
         bottomBar = {
-            NavigationBar(
-                containerColor = CardColor,
-                contentColor = WhiteText
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = CardColor,
+                tonalElevation = 8.dp,
+                shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
             ) {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab.third,
-                        onClick = rememberSoundClick({ selectedTab = tab.third }),
-                        icon = { Text(tab.second, fontSize = 21.sp) },
-                        label = { Text(tab.first, fontSize = 10.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Emerald,
-                            selectedTextColor = Emerald,
-                            indicatorColor = Emerald.copy(alpha = 0.15f),
-                            unselectedIconColor = GrayText,
-                            unselectedTextColor = GrayText
-                        )
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 7.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PremiumNavItem(MineHubStrings.text("home"), "⌂", selectedTab == 0) {
+                        selectedTab = 0
+                    }
+                    PremiumNavItem(MineHubStrings.text("commands"), "⌘", selectedTab == 1) {
+                        selectedTab = 1
+                    }
+                    AssistantNavButton(selectedTab == 2) {
+                        selectedTab = 2
+                    }
+                    PremiumNavItem(MineHubStrings.text("world"), "🌍", selectedTab == 3) {
+                        selectedTab = 3
+                    }
+                    PremiumNavItem(MineHubStrings.text("more"), "☰", selectedTab == 4) {
+                        selectedTab = 4
+                    }
                 }
             }
         }
@@ -164,33 +163,112 @@ private fun MCApp() {
 }
 
 @Composable
-private fun Header(subtitle: String) {
+private fun RowScope.PremiumNavItem(
+    label: String,
+    icon: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 22.dp, bottom = 18.dp),
+            .weight(1f)
+            .clickable(onClick = rememberSoundClick(onClick))
+            .padding(vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .size(76.dp)
+                .size(36.dp)
                 .background(
-                    color = Emerald.copy(alpha = 0.13f),
-                    shape = RoundedCornerShape(22.dp)
+                    if (selected) Emerald.copy(alpha = 0.16f) else Color.Transparent,
+                    RoundedCornerShape(13.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text("◆", color = Emerald, fontSize = 48.sp)
+            Text(
+                icon,
+                color = if (selected) Emerald else GrayText,
+                fontSize = 21.sp
+            )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
-            text = "MineHub",
-            color = Gold,
-            fontSize = 29.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 2.sp
+            label,
+            color = if (selected) Emerald else GrayText,
+            fontSize = 9.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1
         )
-        Text(subtitle, color = GrayText, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun RowScope.AssistantNavButton(
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .clickable(onClick = rememberSoundClick(onClick)),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(49.dp)
+                .background(
+                    if (selected) Gold else Emerald,
+                    RoundedCornerShape(17.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("✦", color = DarkBackground, fontSize = 29.sp, fontWeight = FontWeight.Black)
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            MineHubStrings.text("assistant"),
+            color = if (selected) Gold else Emerald,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun Header(subtitle: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 15.dp, bottom = 17.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(49.dp)
+                .background(Emerald.copy(alpha = 0.14f), RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("◆", color = Emerald, fontSize = 29.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                "MineHub",
+                color = Gold,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.2.sp
+            )
+            Text(subtitle, color = GrayText, fontSize = 11.sp)
+        }
+        Box(
+            modifier = Modifier
+                .background(Emerald.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp)
+        ) {
+            Text("LEGEND", color = Emerald, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -215,38 +293,36 @@ private fun FeatureCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(vertical = 5.dp)
             .clickable(onClick = rememberSoundClick(onClick)),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = CardColor)
+        shape = RoundedCornerShape(19.dp),
+        colors = CardDefaults.cardColors(containerColor = CardColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .background(
-                        color = Emerald.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(15.dp)
-                    ),
+                    .size(48.dp)
+                    .background(Emerald.copy(alpha = 0.12f), RoundedCornerShape(15.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(emoji, fontSize = 26.sp)
+                Text(emoji, fontSize = 25.sp)
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(13.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
                     color = WhiteText,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                    fontSize = 14.sp
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(description, color = GrayText, fontSize = 12.sp)
+                Text(description, color = GrayText, fontSize = 11.sp)
             }
-            Text("‹", color = Emerald, fontSize = 27.sp)
+            Text("›", color = Emerald, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -256,39 +332,66 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 18.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        item { Header(MineHubStrings.text("home_header")) }
+        item {
+            Header(MineHubStrings.text("home_header"))
+        }
         item {
             Card(
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF15382A)),
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(23.dp)
             ) {
-                Column(Modifier.padding(20.dp)) {
+                Column(Modifier.padding(18.dp)) {
+                    Text(
+                        "MINECRAFT • BEDROCK",
+                        color = Emerald,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                    Spacer(Modifier.height(9.dp))
                     Text(
                         MineHubStrings.text("home_welcome"),
                         color = Gold,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(7.dp))
                     Text(
                         MineHubStrings.text("home_intro"),
                         color = WhiteText,
-                        fontSize = 13.sp
+                        fontSize = 12.sp,
+                        lineHeight = 19.sp
                     )
-                    Spacer(Modifier.height(15.dp))
+                    Spacer(Modifier.height(14.dp))
                     Button(
                         onClick = rememberSoundClick({ onNavigate(1) }),
-                        colors = ButtonDefaults.buttonColors(containerColor = Emerald)
+                        colors = ButtonDefaults.buttonColors(containerColor = Emerald),
+                        shape = RoundedCornerShape(13.dp)
                     ) {
-                        Text(MineHubStrings.text("discover_commands"), color = Color.Black)
+                        Text(
+                            MineHubStrings.text("discover_commands"),
+                            color = DarkBackground,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
         }
-        item { SectionTitle(MineHubStrings.text("home_sections")) }
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SectionTitle(MineHubStrings.text("home_sections"))
+                Spacer(Modifier.weight(1f))
+                Text("5", color = Emerald, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         item {
             FeatureCard(
                 "⌘",
@@ -325,14 +428,16 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
             ) { onNavigate(4) }
         }
         item {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 MineHubStrings.text("home_footer"),
                 color = GrayText,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 18.dp)
             )
-            Spacer(Modifier.height(20.dp))
         }
     }
 }
