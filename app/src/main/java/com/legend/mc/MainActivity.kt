@@ -428,7 +428,7 @@ private fun HomeScreen(onNavigate: (Int) -> Unit) {
             ) { onNavigate(4) }
         }
         item {
-            Spacer(Modifier.height(42.dp))
+            Spacer(Modifier.height(72.dp))
             Text(
                 MineHubStrings.text("home_footer"),
                 color = GrayText,
